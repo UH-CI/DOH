@@ -272,6 +272,7 @@ def layout():
         ("Sex", "dose-polysubstance-table-sex"),
         ("Race/Ethnicity", "dose-polysubstance-table-race"),
         ("Hawaii Resident", "dose-polysubstance-table-residency"),
+        ("Year", "dose-polysubstance-table-year"),
     ], xs=12, md=3)
     
     return dbc.Container([
@@ -323,6 +324,7 @@ def reset_filters(_n_clicks):
     Output("dose-polysubstance-table-sex", "children"),
     Output("dose-polysubstance-table-race", "children"),
     Output("dose-polysubstance-table-residency", "children"),
+    Output("dose-polysubstance-table-year", "children"),
     Input("dose-polysubstance-substance-filter", "value"),
     Input("dose-polysubstance-year-filter", "value"),
     Input("dose-polysubstance-county-filter", "value"),
@@ -598,4 +600,5 @@ def update_dashboard(substance, year, county, city, age, sex, race, residency):
         summary_table("sex", sex_opts, filter_selection=sex),
         summary_table("race_ethnicity", race_ethnicity_opts, filter_selection=race),
         summary_table("hawaii_residency", residency_opts, filter_selection=residency),
+        summary_table("year", year_opts, filter_selection=year),
     )
