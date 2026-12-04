@@ -1,3 +1,42 @@
+""" 
+This script builds a local SQLite database (DOH_AMHD_NO_PII.db) by automatically 
+importing every CSV file found in the data/ folder as its own table.
+
+Step-by-Step Breakdown:
+Finds all CSV files: Looks inside the data/ directory for any *.csv files, sorted 
+alphabetically. If none are found, it stops with a FileNotFoundError.
+
+Loads and cleans each CSV:
+    Uses read_csv_safely() to read each file into a pandas DataFrame. If a file 
+    has malformed rows that trigger a ParserError, it prints a warning and retries 
+    while skipping the bad lines (on_bad_lines="skip").
+
+    Normalizes all column names to lowercase and strips leading/trailing whitespace.
+
+    Uses the filename without the .csv extension (csv_file.stem) as the table name.
+
+Writes tables to SQLite:
+    Opens (or creates) DOH_AMHD_NO_PII.db.
+
+    Writes each DataFrame to a SQLite table using if_exists="replace" (overwriting 
+    any existing table of the same name) and index=False (excluding the pandas row index).
+
+    Prints a summary of row counts and closes the connection.
+
+Verifies the schema: Reconnects to the database, runs PRAGMA table_info(...) on each 
+created table, and prints out the resulting column names to confirm everything loaded properly.
+
+Commented-out helper: The final commented line is a standalone terminal one-liner to 
+inspect the columns of a specific table (discharge_data_view_demographics) without running the full script.
+
+Notable Caveats
+
+Destructive reload: if_exists="replace" drops and recreates each table every time the script runs.
+
+Type inference: Unlike your MSSQL import script that forces dtype=str, pd.read_csv() here 
+lets pandas guess column types—so leading zeros (like ZIP codes or undelimited dates) 
+may be parsed as integers.
+ """
 import pandas as pd
 import sqlite3
 from pathlib import Path
@@ -63,6 +102,25 @@ for table in tables:
     print(f"\n{table} columns:")
     for row in cursor.fetchall():
         print(f"  - {row[1]}")
+
+# Add indexes so joins match MSSQL performance
+print("Creating indexes...")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_discharges_diag_record_id_dx ON adad_discharges_diagnosis (record_id, diagnosis)")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_discharges_demo_record_id ON adad_discharges_demographics (record_id)")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_discharges_demo_su_record_id ON adad_discharges_demographics (is_su_only, record_id)")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_sudors_demo_person_id ON adad_sudors_demographics (person_id)")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_sudors_diag_person_dx ON adad_sudors_diagnosis (person_id, diagnosis)")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_dose_diag_record_dx ON adad_dose_diagnosis (record_id, diagnosis)")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_dose_demo_record_id ON adad_dose_demographics (record_id)")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_adad_service_view_client_id ON adad_service_view_test (client_id)")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_adad_indicators_view_client_id ON adad_indicators_view (client_id)")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_adad_indicators_view_client_id ON adad_indicators_view (client_id)")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_amhd_crisis_stabilization_bed_patid ON amhd_crisis_stabilization_bed (patid)")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_amhd_dates_of_service_patid ON amhd_dates_of_service (patid, date_of_service)")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_amhd_dashboard_fact_patid ON amhd_dashboard_fact (patid)")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_camhd_co_mh_su_view_client_id ON camhd_co_mh_su_view (client_id)")
+conn.execute("CREATE INDEX IF NOT EXISTS idx_amhd_mh_services_view_patid ON amhd_mh_services_view (patid)")
+conn.commit()
 
 conn.close()
 
