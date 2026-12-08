@@ -105,13 +105,11 @@ WITH dx AS (
     TRIM(diagnosis) AS substance
   FROM adad_dose_diagnosis
   WHERE is_substance = 1
-    AND diagnosis IS NOT NULL
-    AND TRIM(diagnosis) <> ''
+    AND diagnosis like '%Overdose'
 ),
 poly_ids AS (
   SELECT record_id
   FROM dx
-  WHERE LOWER(substance) NOT IN ('all drugs', 'all opioids', 'all stimulants')
   GROUP BY record_id
   HAVING COUNT(DISTINCT substance) >= 2
 )
