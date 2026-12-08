@@ -1,174 +1,178 @@
 -- name: load_discharge_data_view_diag_su
-WITH dx AS (
-  SELECT DISTINCT record_id, TRIM(diagnosis) AS substance
-  FROM discharge_data_view_diag_su
-  WHERE diagnosis IS NOT NULL AND TRIM(diagnosis) <> ''
-)
 SELECT
-  dx.record_id,
-  dx.substance,
-  m.county, 
-  m.city, 
-  m.zip, 
-  m.hawaii_residency,
-  m.age_group, 
-  m.sex, 
-  REPLACE(TRIM(m.race_ethnicity), 'Black of African American', 'Black or African American') AS race_ethnicity,
-  m.year
-FROM dx
-JOIN discharge_data_view_demographics_test m ON m.record_id = dx.record_id;
+  de.record_id,
+  dx.diagnosis as substance,
+  de.patient_county as county, 
+  '' as city,
+  de.zip, 
+  de.hawaii_residency,
+  de.age_group, 
+  de.sex, 
+  de.race_ethnicity,
+  de.year
+FROM 
+	adad_discharges_demographics de 
+	LEFT JOIN adad_discharges_diagnosis dx
+		ON de.record_id = dx.record_id
+    -- Optional: if you only want substance diagnoses (not mental health) in the dropdown/bars,
+    -- keep this condition in the ON clause, NOT the WHERE clause:
+    AND dx.is_substance = 1
+	WHERE de.is_substance_use = 1;
 
 
 -- name: load_discharge_data_view_diag_mh
-WITH dx AS (
-  SELECT DISTINCT record_id, TRIM(diagnosis) AS diagnosis
-  FROM discharge_data_view_diag_mh
-  WHERE diagnosis IS NOT NULL AND TRIM(diagnosis) <> ''
-)
 SELECT
-  dx.record_id,
+  de.record_id,
   dx.diagnosis,
-  m.county, 
-  m.city, 
-  m.zip, 
-  m.hawaii_residency,
-  m.age_group, 
-  m.sex, 
-  REPLACE(TRIM(m.race_ethnicity), 'Black of African American', 'Black or African American') AS race_ethnicity,
-  m.year
-FROM dx
-JOIN discharge_data_view_demographics_test m ON m.record_id = dx.record_id;
+  de.patient_county as county, 
+  '' as city,
+  de.zip, 
+  de.hawaii_residency,
+  de.age_group, 
+  de.sex, 
+  de.race_ethnicity,
+  de.year
+FROM 
+	adad_discharges_demographics de 
+	LEFT JOIN adad_discharges_diagnosis dx
+		ON de.record_id = dx.record_id
+    AND dx.is_mental = 1
+  WHERE de.is_mental_health = 1;
 
 
 -- name: load_polysubstance_data
-WITH
-dx_union AS (
-  SELECT DISTINCT record_id, TRIM(diagnosis) AS substance
-  FROM discharge_data_view_diag_su
-  WHERE diagnosis IS NOT NULL AND TRIM(diagnosis) <> ''
+WITH dx AS (
+  SELECT DISTINCT
+    record_id,
+    TRIM(diagnosis) AS substance
+  FROM adad_discharges_diagnosis
+  WHERE is_substance = 1
+    AND diagnosis IS NOT NULL
+    AND TRIM(diagnosis) <> ''
 ),
 poly_ids AS (
-  -- polysubstance = ≥2 distinct substances
   SELECT record_id
-  FROM dx_union
+  FROM dx
+  WHERE LOWER(substance) <> 'all drugs'
   GROUP BY record_id
   HAVING COUNT(DISTINCT substance) >= 2
 )
 SELECT
-  u.record_id,
-  u.substance,
-  m.county, 
-  m.city, 
-  m.zip, 
-  m.hawaii_residency,
-  m.age_group, 
-  m.sex, 
-  REPLACE(TRIM(m.race_ethnicity), 'Black of African American', 'Black or African American') AS race_ethnicity,
-  CAST(m.year AS INTEGER) AS year
-FROM dx_union AS u
-JOIN poly_ids AS p
-  ON p.record_id = u.record_id
-JOIN discharge_data_view_demographics_test AS m
-  ON m.record_id = u.record_id;
+  de.record_id,
+  dx.substance,
+  de.patient_county AS county,
+  '' AS city,
+  de.zip,
+  de.hawaii_residency,
+  de.age_group,
+  de.sex,
+  de.race_ethnicity,
+  de.year
+FROM adad_discharges_demographics AS de
+INNER JOIN poly_ids AS p
+  ON p.record_id = de.record_id
+INNER JOIN dx
+  ON dx.record_id = de.record_id
+WHERE de.is_substance_use = 1;
 
 
 -- name: load_dose_data
 WITH dx AS (
-  SELECT DISTINCT record_id, TRIM(diagnosis) AS substance
-  FROM dose_data
-  WHERE diagnosis IS NOT NULL AND TRIM(diagnosis) <> ''
+  SELECT DISTINCT record_id, diagnosis AS substance
+  FROM adad_dose_diagnosis
+  WHERE is_substance = 1
 )
 SELECT
   dx.record_id,
   dx.substance,
-  m.county,
-  m.city,
-  m.zip,
-  m.hawaii_residency,
-  m.age_group,
-  m.sex,
-  REPLACE(TRIM(m.race_ethnicity), 'Black of African American', 'Black or African American') AS race_ethnicity,
-  m.year
+  de.patient_county as county,
+  '' as city,
+  de.zip,
+  de.hawaii_residency,
+  de.age_group,
+  de.sex,
+  de.race_ethnicity,
+  de.year
 FROM dx
-JOIN discharge_data_view_demographics_test m ON m.record_id = dx.record_id;
+JOIN adad_dose_demographics de 
+ON de.record_id = dx.record_id;
+
 
 -- name: load_dose_polysubstance_data
 WITH dx AS (
-  SELECT DISTINCT record_id, TRIM(diagnosis) AS substance
-  FROM dose_data
-  WHERE diagnosis IS NOT NULL AND TRIM(diagnosis) <> '' and diagnosis <> 'All Drugs'
+  SELECT DISTINCT
+    record_id,
+    TRIM(diagnosis) AS substance
+  FROM adad_dose_diagnosis
+  WHERE is_substance = 1
+    AND diagnosis IS NOT NULL
+    AND TRIM(diagnosis) <> ''
 ),
 poly_ids AS (
-  -- polysubstance = ≥2 distinct substances
   SELECT record_id
   FROM dx
+  WHERE LOWER(substance) NOT IN ('all drugs', 'all opioids', 'all stimulants')
   GROUP BY record_id
   HAVING COUNT(DISTINCT substance) >= 2
 )
 SELECT
   dx.record_id,
   dx.substance,
-  m.county,
-  m.city,
-  m.zip,
-  m.hawaii_residency,
-  m.age_group,
-  m.sex,
-  REPLACE(TRIM(m.race_ethnicity), 'Black of African American', 'Black or African American') AS race_ethnicity,
-  m.year
+  de.patient_county AS county,
+  '' AS city,
+  de.zip,
+  de.hawaii_residency,
+  de.age_group,
+  de.sex,
+  de.race_ethnicity,
+  CAST(de.year AS INTEGER) AS year
 FROM dx
-JOIN poly_ids AS p
+INNER JOIN poly_ids AS p
   ON p.record_id = dx.record_id
-JOIN discharge_data_view_demographics_test m 
-  ON m.record_id = dx.record_id;
+INNER JOIN adad_dose_demographics AS de
+  ON de.record_id = dx.record_id;
+
 
 -- name: load_sudors_data_view_diag_su$
-WITH dx AS (
-  SELECT DISTINCT incident_id, TRIM(diagnosis) AS substance
-  FROM sudors_data_view_diag_su$
-  WHERE diagnosis IS NOT NULL AND TRIM(diagnosis) <> ''
-)
-SELECT
-  dx.incident_id,
-  dx.substance,
-  m.homeless,
+SELECT distinct
+  dx.person_id AS incident_id,
+  dx.diagnosis AS substance,
+  m.is_homeless AS homeless,
   m.sex, 
   m.age_cat, 
   m.race_ethnicity,
   m.year
-FROM dx
-JOIN sudors_data_view_demographics$ m ON m.incident_id = dx.incident_id
-WHERE m.year > 2020;  -- drop 2020 and earlier since they are partial years with different reporting rules
+FROM adad_sudors_diagnosis as dx
+	INNER JOIN adad_sudors_demographics m 
+		ON m.person_id = dx.person_id
+WHERE
+  m.year > 2020
+  AND diagnosis IS NOT NULL;  -- drop 2020 and earlier since they are partial years with different reporting rules
 
 
 -- name: load_sudors_polysubstance_data
-WITH
-dx_union AS (
-  SELECT DISTINCT incident_id, TRIM(diagnosis) AS substance
-  FROM sudors_data_view_diag_su$
-  WHERE diagnosis IS NOT NULL AND TRIM(diagnosis) <> ''
-),
-poly_ids AS (
-  -- polysubstance = ≥2 distinct substances
-  SELECT incident_id
-  FROM dx_union
-  GROUP BY incident_id
-  HAVING COUNT(DISTINCT substance) >= 2
+WITH dx AS (
+  SELECT DISTINCT
+    person_id,
+    TRIM(diagnosis) AS substance
+  FROM adad_sudors_diagnosis
+  WHERE diagnosis IS NOT NULL
+    AND TRIM(diagnosis) <> ''
 )
 SELECT
-  u.incident_id,
-  u.substance,
-  m.homeless,
-  m.sex,
-  m.age_cat,
-  m.race_ethnicity,
-  CAST(m.year AS INTEGER) AS year
-FROM dx_union AS u
-JOIN poly_ids AS p
-  ON p.incident_id = u.incident_id
-JOIN sudors_data_view_demographics$ AS m
-  ON m.incident_id = u.incident_id
-where m.year > 2020;  -- drop 2020 and earlier since they are partial years with different reporting rules
+  dx.person_id AS incident_id,
+  dx.substance,
+  de.is_homeless AS homeless,
+  de.sex,
+  de.age_cat,
+  de.race_ethnicity,
+  CAST(de.year AS INTEGER) AS year
+FROM dx
+INNER JOIN adad_sudors_demographics AS de
+  ON de.person_id = dx.person_id
+WHERE CAST(de.year AS INTEGER) > 2020
+AND de.is_polysubstance_use = 1;
+
 
 -- name: load_wonder_overview
 SELECT
@@ -251,159 +255,52 @@ order by year;
 
 -- name: load_overview_discharges_su
 SELECT
-  year,
-  sum(num_substance) AS total_substance
-FROM discharge_data_view_test
-WHERE year IS NOT NULL
-and num_substance > 0
-group by year
-order by year;
+  de.year,
+  count(di.diagnosis) AS total_substance
+FROM adad_discharges_diagnosis di
+INNER JOIN adad_discharges_demographics de
+ON de.record_id = di.record_id
+WHERE de.year IS NOT NULL
+and di.is_substance = 1
+group by de.year
+order by de.year;
 
--- name: load_overview_discharges_su_summary
-SELECT DISTINCT
-  REPLACE(TRIM(dx.diagnosis), 'Dissacociative', 'Dissociative') AS diagnosis,
-  CAST(demo.year AS INTEGER) AS year,
-  count(dx.diagnosis) as diagnosis_count
-FROM discharge_data_view_diagnosis dx
-INNER JOIN discharge_data_view_demographics_test demo
-  ON demo.record_id = dx.record_id
-WHERE dx.diagnosis IS NOT NULL
-  AND TRIM(dx.diagnosis) <> ''
-  and dx.diagnosis_type = 'su'
-  and year IS NOT NULL
-group by year, dx.diagnosis
-order by year;
+
 
 -- name: load_overview_discharges_su_cooccurring_summary
-WITH cooccur as 
-(select distinct record_id from discharge_data_view_test
- where 
-	num_substance > 0
-	and num_mental > 0
-)
 SELECT 
- REPLACE(TRIM(dx.diagnosis), 'Dissacociative', 'Dissociative') AS diagnosis,
- CAST(demo.year AS INTEGER) AS year,
+ diagnosis,
+ CAST(de.year AS INTEGER) AS year,
  count(dx.diagnosis) AS diagnosis_count
-FROM discharge_data_view_diagnosis dx
-INNER JOIN cooccur co 
- ON co.record_id = dx.record_id
-INNER JOIN discharge_data_view_demographics_test demo
- ON demo.record_id = dx.record_id
-WHERE demo.year IS NOT NULL
+FROM adad_discharges_diagnosis dx
+INNER JOIN adad_discharges_demographics de 
+ ON de.record_id = dx.record_id
+WHERE de.year IS NOT NULL
+AND de.is_cooccurring_mh_and_su = 1
 group by year, dx.diagnosis
 order by year;
-
--- name: load_discharges_su_co_sud_mh
-WITH diag AS (
- SELECT DISTINCT
-   record_id,
-   REPLACE(TRIM(diagnosis), 'Dissacociative', 'Dissociative') AS diagnosis,
-   diagnosis_type,
-   is_primary
- FROM discharge_data_view_diagnosis
- WHERE diagnosis IS NOT NULL
-   AND TRIM(diagnosis) <> ''
-),
-cooccur as 
-(select distinct record_id from discharge_data_view_test
-where 
-	num_substance > 0
-	and num_mental > 0
-	and su_primary = 1 
-	and mh_primary = 0)
-SELECT distinct
- dx.record_id,
- dx.diagnosis,
- dx.diagnosis_type,
- dx.is_primary,
- demo.county,
- demo.city,
- demo.zip,
- demo.hawaii_residency,
- demo.age_group,
- demo.sex,
- REPLACE(TRIM(demo.race_ethnicity), 'Black of African American', 'Black or African American') AS race_ethnicity,
- CAST(demo.year AS INTEGER) AS year
-FROM diag dx
-INNER JOIN cooccur co 
- ON co.record_id = dx.record_id
-INNER JOIN discharge_data_view_demographics_test demo
- ON demo.record_id = dx.record_id;
-
-
--- name: load_discharges_su_co_mh_sud
-WITH diag AS (
- SELECT DISTINCT
-   record_id,
-   REPLACE(TRIM(diagnosis), 'Dissacociative', 'Dissociative') AS diagnosis,
-   diagnosis_type,
-   is_primary
- FROM discharge_data_view_diagnosis
- WHERE diagnosis IS NOT NULL
-   AND TRIM(diagnosis) <> ''
-),
-cooccur as 
-(select distinct record_id from discharge_data_view_test
-where 
-	num_substance > 0
-	and num_mental > 0
-	and su_primary = 0 
-	and mh_primary = 1)
-SELECT distinct
- dx.record_id,
- dx.diagnosis,
- dx.diagnosis_type,
- dx.is_primary,
- demo.county,
- demo.city,
- demo.zip,
- demo.hawaii_residency,
- demo.age_group,
- demo.sex,
- REPLACE(TRIM(demo.race_ethnicity), 'Black of African American', 'Black or African American') AS race_ethnicity,
- CAST(demo.year AS INTEGER) AS year
-FROM diag dx
-INNER JOIN cooccur co 
- ON co.record_id = dx.record_id
-INNER JOIN discharge_data_view_demographics_test demo
- ON demo.record_id = dx.record_id;
 
 
 -- name: load_discharges_cooccuring_su_and_mh
-WITH diag AS (
- SELECT DISTINCT
-   record_id,
-   REPLACE(TRIM(diagnosis), 'Dissacociative', 'Dissociative') AS diagnosis,
-   diagnosis_type
- FROM discharge_data_view_diagnosis
- WHERE diagnosis IS NOT NULL
-   AND TRIM(diagnosis) <> ''
-),
-cooccur as 
-(select distinct record_id from discharge_data_view_test
-where 
-	num_substance > 0
-	and num_mental > 0
-  and (su_primary = 1 
-	or mh_primary = 1))
 SELECT distinct
  dx.record_id,
  dx.diagnosis,
- dx.diagnosis_type,
- demo.county,
- demo.city,
+ CASE 
+    WHEN dx.is_mental = 1 THEN 'mh'
+    WHEN dx.is_substance = 1 THEN 'su'
+ END AS diagnosis_type,
+ demo.patient_county as county,
+ '' as city,
  demo.zip,
  demo.hawaii_residency,
  demo.age_group,
  demo.sex,
- REPLACE(TRIM(demo.race_ethnicity), 'Black of African American', 'Black or African American') AS race_ethnicity,
+ demo.race_ethnicity,
  CAST(demo.year AS INTEGER) AS year
-FROM diag dx
-INNER JOIN cooccur co 
- ON co.record_id = dx.record_id
-INNER JOIN discharge_data_view_demographics_test demo
- ON demo.record_id = dx.record_id;
+FROM adad_discharges_diagnosis dx
+INNER JOIN adad_discharges_demographics demo
+ ON demo.record_id = dx.record_id
+WHERE demo.is_cooccurring_mh_and_su = 1;
 
 -- name: load_crisis_mobile_outreach
 SELECT 
@@ -596,16 +493,18 @@ Order by Date;
 WITH dx AS (
   SELECT DISTINCT 
     record_id, 
-    REPLACE(TRIM(diagnosis), 'Dissacociative', 'Dissociative') AS substance
-  FROM discharge_data_view_diag_su
+    diagnosis AS substance
+  FROM adad_discharges_diagnosis
   WHERE diagnosis IS NOT NULL AND TRIM(diagnosis) <> ''
 )
 SELECT
-  CAST(m.year AS INTEGER) AS year,
+  CAST(de.year AS INTEGER) AS year,
   dx.substance,
   COUNT(DISTINCT dx.record_id) AS num_substance
 FROM dx
-JOIN discharge_data_view_demographics_test m ON m.record_id = dx.record_id
-WHERE m.year IS NOT NULL
-GROUP BY m.year, dx.substance
-ORDER BY m.year, dx.substance;
+JOIN adad_discharges_demographics de 
+ON de.record_id = dx.record_id
+WHERE de.year IS NOT NULL
+AND de.is_su_only = 1
+GROUP BY de.year, dx.substance
+ORDER BY de.year, dx.substance;

@@ -1000,8 +1000,8 @@ def graph_block(base_id: str, title_text: str, height_px: str | None = None):
     """
     return html.Div(
         [
-            # Header row with the plot title.
-            html.H5(title_text, id=f"{base_id}-title", className="plot-card-header mb-2"),
+            # Omit header element entirely when no external title is needed.
+            *([html.H5(title_text, id=f"{base_id}-title", className="plot-card-header mb-2")] if title_text else []),
 
             # The actual graph. Modebar (tools) is always on now.
             dcc.Graph(

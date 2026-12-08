@@ -6,3 +6,4 @@ numpy
 gunicorn
 pyodbc
 python-dotenv
+psycopg2-binary
