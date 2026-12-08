@@ -15,8 +15,8 @@ layout = dbc.Container(
         dbc.ListGroup(
             [
                 dbc.ListGroupItem(html.A("Summary", href="/summary")),
-                dbc.ListGroupItem(html.A("Any Discharge Related to Substance Use", href="/discharges-su")),
-                dbc.ListGroupItem(html.A("Any Discharge Related to Mental Health Disorders", href="/discharges-mh")),
+                dbc.ListGroupItem(html.A("Discharges Related to Substance Use Disorders", href="/discharges-su")),
+                dbc.ListGroupItem(html.A("Discharges Related to Mental Health Disorders", href="/discharges-mh")),
                 dbc.ListGroupItem(html.A("SUDORS", href="/sudors")),
                 dbc.ListGroupItem(html.A("Drug Overdose Surveillance and Epidemiology (DOSE)", href="/dose")),
                 dbc.ListGroupItem(html.A("CARES call volume", href="/cares-call-volume")),

@@ -5,8 +5,8 @@ import sudors_polysubstance_dashboard as sudo_poly
 register_page(
     __name__,
     path="/sudors-polysubstance",
-    name="SUDORS with Polysubstance Use",
-    title="SUDORS with Polysubstance Use",
+    name="SUDORS with Polysubstance Use Disorders",
+    title="SUDORS with Polysubstance Use Disorders",
 )
 
 layout = sudo_poly.layout

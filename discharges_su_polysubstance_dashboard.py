@@ -320,7 +320,7 @@ def layout_for(is_mobile: bool = False):
     # LEFT: KPI + filters
     left = make_left_sidebar(
         make_kpi_card(
-            label="Number of Discharges Related to Polysubstance Use",
+            label="Number of Emergency Discharges Related to Polysubstance Use Disorders",
             count_id="polysubstance-kpi-total",
         ),
         dbc.Button(

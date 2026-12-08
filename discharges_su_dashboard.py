@@ -127,7 +127,7 @@ reset_filters_button = dbc.Button(
 
 # Big green card that shows the total number of discharges.
 kpi_card = make_kpi_card(
-    label="Number of Emergency Discharges Related to Substance Use",
+    label="Number of Emergency Discharges Related to Substance Use Disorders",
     count_id="kpi-total-discharges",
 )
 

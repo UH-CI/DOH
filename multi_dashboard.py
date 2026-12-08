@@ -3,7 +3,7 @@ from dash import Dash, html, dcc, page_container, callback, Input, Output
 import dash_bootstrap_components as dbc
 
 TAB_PATHS = {
-    "/": "Substance Use Dashboards",
+    "/": "Substance Use Disorders Dashboards",
     "/summary": "Summary Dashboard",
     "/adad": "ADAD Clients Served",
     "/adad-cooccurring": "ADAD Co-Occurring Clients Served",
@@ -14,9 +14,9 @@ TAB_PATHS = {
     "/cares-call-volume": "Hawaiʻi CARES Crisis Center Volume",
     "/cares-statistics": "Hawaiʻi CARES 988 Statistics",
     "/crisis-mobile-outreach": "Referral Destinations for Crisis Mobile Outreach Clients",
-    "/discharges-su": "Any Discharge Related to Substance Use",
-    "/discharges-mh": "Any Discharge Related to Mental Health Disorders",
-    "/discharges-su-polysubstance": "Related to Polysubstance Use",
+    "/discharges-su": "Discharges Related to Substance Use Disorders",
+    "/discharges-mh": "Discharges Related to Mental Health Disorders",
+    "/discharges-su-polysubstance": "Discharges Related to Polysubstance Use Disorders",
     "/dose": "Drug Overdose Surveillance and Epidemiology (DOSE)",
     "/dose-polysubstance": "DOSE Polysubstance Co-occurrence",
     "/lcrs": "Licensed Crisis Residential Shelters",
@@ -35,13 +35,13 @@ DEFAULT_PATH = "/discharges-su"
 
 NAV_GROUPS = {
     "substance": [
-        ("/discharges-su", "Any Discharge Related to Substance Use"),
-        ("/discharges-su-polysubstance", "Related to Polysubstance Use"),
-        ("/discharges-cooccurring-su", "Related to co-occurring substance use and mental health disorders"),
+        ("/discharges-su", "Discharges Related to Substance Use Disorders"),
+        ("/discharges-su-polysubstance", "Related to Polysubstance Use Disorders"),
+        ("/discharges-cooccurring-su", "Discharges Related to Co-Occurring Substance Use and Mental Health Disorders"),
     ],
     "mental_health_discharges": [
-        ("/discharges-mh", "Any Discharge Related to Mental Health Disorders"),
-        ("/discharges-cooccurring-mh", "Related to co-occurring mental health disorders and substance use"),
+        ("/discharges-mh", "Discharges Related to Mental Health Disorders"),
+        ("/discharges-cooccurring-mh", "Discharges Related to Co-Occurring Mental Health and Substance Use Disorders"),
     ],
     "adad": [
         ("/adad", "ADAD Clients Served"),
