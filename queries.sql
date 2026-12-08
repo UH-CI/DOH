@@ -77,25 +77,23 @@ WHERE de.is_substance_use = 1;
 
 
 -- name: load_dose_data
-WITH dx AS (
-  SELECT DISTINCT record_id, diagnosis AS substance
-  FROM adad_dose_diagnosis
-  WHERE is_substance = 1
-)
 SELECT
-  dx.record_id,
-  dx.substance,
-  de.patient_county as county,
+  de.record_id,
+  dx.diagnosis as substance,
+  de.patient_county as county, 
   '' as city,
-  de.zip,
+  de.zip, 
   de.hawaii_residency,
-  de.age_group,
-  de.sex,
+  de.age_group, 
+  de.sex, 
   de.race_ethnicity,
   de.year
-FROM dx
-JOIN adad_dose_demographics de 
-ON de.record_id = dx.record_id;
+FROM 
+	adad_dose_demographics de 
+	LEFT JOIN adad_dose_diagnosis dx
+		ON de.record_id = dx.record_id
+		AND dx.is_substance = 1
+	WHERE de.is_substance_use = 1
 
 
 -- name: load_dose_polysubstance_data
@@ -105,7 +103,6 @@ WITH dx AS (
     TRIM(diagnosis) AS substance
   FROM adad_dose_diagnosis
   WHERE is_substance = 1
-    AND diagnosis like '%Overdose'
 ),
 poly_ids AS (
   SELECT record_id
