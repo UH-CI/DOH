@@ -49,7 +49,7 @@ def load_df():
         raise RuntimeError("Query returned 0 rows. Check DB and queries.sql.")
     
     # Clean up text columns
-    want_obj = ["county", "city", "hawaii_residency", "age_group", "sex", "substance", "race_ethnicity"]
+    want_obj = ["county", "hawaii_residency", "age_group", "sex", "substance", "race_ethnicity"]
     for c in want_obj:
         if c in df.columns:
             df[c] = (
@@ -163,7 +163,6 @@ def opts(values):
 
 substance_opts = sort_opts(df_raw["substance"]) if "substance" in df_raw.columns else []
 county_opts = sort_opts(df_raw["county"]) if "county" in df_raw.columns else []
-city_opts = sort_opts(df_raw["city"]) if "city" in df_raw.columns else []
 age_opts = sort_opts(df_raw["age_group"]) if "age_group" in df_raw.columns else []
 sex_opts = sort_opts(df_raw["sex"]) if "sex" in df_raw.columns else []
 race_ethnicity_opts = sort_opts(df_raw["race_ethnicity"]) if "race_ethnicity" in df_raw.columns else []
@@ -183,7 +182,6 @@ filters_card = make_filters_card(
         dropdown_filter("Substance Type", "dose-polysubstance-substance-filter", options=opts(substance_opts), multi=True, placeholder="All"),
         dropdown_filter("Calendar Year", "dose-polysubstance-year-filter", options=opts(year_opts), multi=True, placeholder="All"),
         dropdown_filter("County", "dose-polysubstance-county-filter", options=opts(county_opts), multi=True, placeholder="All"),
-        dropdown_filter("City", "dose-polysubstance-city-filter", options=opts(city_opts), multi=True, placeholder="All"),
         dropdown_filter("Age Group", "dose-polysubstance-age-filter", options=opts(age_opts), multi=True, placeholder="All"),
         dropdown_filter("Sex", "dose-polysubstance-sex-filter", options=opts(sex_opts), multi=True, placeholder="All"),
         dropdown_filter("Race/Ethnicity", "dose-polysubstance-race-filter", options=opts(race_ethnicity_opts), multi=True, placeholder="All"),
@@ -300,7 +298,6 @@ layout = layout()
     Output("dose-polysubstance-substance-filter", "value"),
     Output("dose-polysubstance-year-filter", "value"),
     Output("dose-polysubstance-county-filter", "value"),
-    Output("dose-polysubstance-city-filter", "value"),
     Output("dose-polysubstance-age-filter", "value"),
     Output("dose-polysubstance-sex-filter", "value"),
     Output("dose-polysubstance-race-filter", "value"),
@@ -309,7 +306,7 @@ layout = layout()
     prevent_initial_call=True,
 )
 def reset_filters(_n_clicks):
-    return None, None, None, None, None, None, None, None
+    return None, None, None, None, None, None, None
 
 
 @callback(
@@ -328,13 +325,12 @@ def reset_filters(_n_clicks):
     Input("dose-polysubstance-substance-filter", "value"),
     Input("dose-polysubstance-year-filter", "value"),
     Input("dose-polysubstance-county-filter", "value"),
-    Input("dose-polysubstance-city-filter", "value"),
     Input("dose-polysubstance-age-filter", "value"),
     Input("dose-polysubstance-sex-filter", "value"),
     Input("dose-polysubstance-race-filter", "value"),
     Input("dose-polysubstance-residency-filter", "value"),
 )
-def update_dashboard(substance, year, county, city, age, sex, race, residency):
+def update_dashboard(substance, year, county, age, sex, race, residency):
     """Update all visualizations based on filter selections."""
     
     # Apply filters
@@ -351,8 +347,6 @@ def update_dashboard(substance, year, county, city, age, sex, race, residency):
         df = apply_year_filter(df, "year", year)
     if "county" in df.columns:
         df = apply_county_filter(df, county)
-    if "city" in df.columns:
-        df = apply_filter(df, "city", city)
     if "age_group" in df.columns:
         df = apply_filter(df, "age_group", age)
     if "sex" in df.columns:

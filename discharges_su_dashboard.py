@@ -66,12 +66,12 @@ def load_discharge_dataframe_from_db():
 
     # For these columns, replace missing values with "Unknown"
     # so we don't get blank labels in filters and tables.
-    for col in ["county", "city", "zip", "hawaii_residency", "age_group", "sex", "substance", "year"]:
+    for col in ["county", "zip", "hawaii_residency", "age_group", "sex", "substance", "year"]:
         if col in df.columns:
             df[col] = df[col].fillna("Unknown")
     
     # Trim whitespace from text columns (fixes issue where trailing spaces prevent filter matches)
-    for col in ["county", "city", "zip", "hawaii_residency", "age_group", "sex", "substance", "race_ethnicity"]:
+    for col in ["county", "zip", "hawaii_residency", "age_group", "sex", "substance", "race_ethnicity"]:
         if col in df.columns:
             df[col] = df[col].astype(str).str.strip()
     
@@ -97,7 +97,6 @@ total_unique = df_raw["record_id"].nunique()
 # Build the lists of choices for each filter only if the column exists.
 substance_opts = sort_opts(df_raw["substance"])                     if "substance"          in df_raw.columns else []
 county_opts    = sort_opts(df_raw["county"])                        if "county"             in df_raw.columns else []
-city_opts      = sort_opts(df_raw["city"])                          if "city"               in df_raw.columns else []
 zip_opts       = sort_opts(df_raw["zip"])                           if "zip"                in df_raw.columns else []
 year_opts      = sort_opts(df_raw["year"])                          if "year"               in df_raw.columns else []
 hawaii_residency_opts = sort_opts(df_raw["hawaii_residency"])       if "hawaii_residency"   in df_raw.columns else []
@@ -140,7 +139,6 @@ filters_card = make_filters_card(
     filters=[
         dropdown_filter("Substance", "discharges-substance-filter", options=opts_list(substance_opts), multi=True, placeholder="All"),
         dropdown_filter("County", "discharges-county-filter", options=opts_list(county_opts), multi=True, placeholder="All"),
-        dropdown_filter("City", "discharges-city-filter", options=opts_list(city_opts), multi=True, placeholder="All"),
         dropdown_filter("Year", "discharges-year-filter", options=opts_list(year_opts), multi=True, placeholder="All"),
         dropdown_filter("Age Group", "discharges-age-filter", options=opts_list(age_opts), multi=True, placeholder="All"),
         dropdown_filter("Sex", "discharges-sex-filter", options=opts_list(sex_opts), multi=True, placeholder="All"),
@@ -223,7 +221,6 @@ def layout():
 @callback(
     Output("discharges-substance-filter", "value"),
     Output("discharges-county-filter", "value"),
-    Output("discharges-city-filter", "value"),
     Output("discharges-year-filter", "value"),
     Output("discharges-age-filter", "value"),
     Output("discharges-sex-filter", "value"),
@@ -233,7 +230,7 @@ def layout():
     prevent_initial_call=True,
 )
 def reset_discharges_filters(_n_clicks):
-    return None, None, None, None, None, None, None, None
+    return None, None, None, None, None, None, None
 
 
 @callback(
@@ -251,7 +248,6 @@ def reset_discharges_filters(_n_clicks):
     Output("table-hawaii-residency", "children"),
     Input("discharges-substance-filter", "value"),
     Input("discharges-county-filter", "value"),
-    Input("discharges-city-filter", "value"),
     Input("discharges-year-filter", "value"),
     Input("discharges-hawaii-residency-filter", "value"),
     Input("discharges-age-filter", "value"),
@@ -259,7 +255,7 @@ def reset_discharges_filters(_n_clicks):
     Input("discharges-race-ethnicity-filter", "value"),
 )
 
-def update_dashboard(substance, county, city, year, hawaii_residency, age, sex, race_ethnicity):
+def update_dashboard(substance, county, year, hawaii_residency, age, sex, race_ethnicity):
     """
     This function runs every time the user changes a filter.
     It updates all the discharge visualizations and tables.
@@ -279,7 +275,6 @@ def update_dashboard(substance, county, city, year, hawaii_residency, age, sex, 
     # Only apply filters for columns that actually exist.
     if "substance" in dff.columns:          dff = apply_filter(dff, "substance", substance)
     if "county" in dff.columns:             dff = apply_county_filter(dff, county)
-    if "city" in dff.columns:               dff = apply_filter(dff, "city", city)
     if "year" in dff.columns:               dff = apply_year_filter(dff, "year", year)
     if "hawaii_residency" in dff.columns:   dff = apply_filter(dff, "hawaii_residency", hawaii_residency)
     if "age_group" in dff.columns:          dff = apply_filter(dff, "age_group", age)

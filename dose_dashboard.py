@@ -47,12 +47,12 @@ if "year" in df_dose_raw.columns:
     df_dose_raw["year"] = pd.to_numeric(df_dose_raw["year"], errors="coerce")
 
 # For these columns, replace missing values with "Unknown"
-for col in ["county", "city", "zip", "hawaii_residency", "age_group", "sex", "substance", "year", "race_ethnicity"]:
+for col in ["county", "zip", "hawaii_residency", "age_group", "sex", "substance", "year", "race_ethnicity"]:
     if col in df_dose_raw.columns:
         df_dose_raw[col] = df_dose_raw[col].fillna("Unknown")
 
 # Trim whitespace from text columns (fixes issue where trailing spaces prevent filter matches)
-for col in ["county", "city", "zip", "hawaii_residency", "age_group", "sex", "substance", "race_ethnicity"]:
+for col in ["county", "zip", "hawaii_residency", "age_group", "sex", "substance", "race_ethnicity"]:
     if col in df_dose_raw.columns:
         df_dose_raw[col] = df_dose_raw[col].astype(str).str.strip()
 
@@ -72,7 +72,6 @@ last_updated_value = compute_last_updated_value(df_dose_raw)
 # Build the lists of choices for DOSE filters
 dose_substance_opts = sort_opts(df_dose_raw["substance"])                       if "substance"  in df_dose_raw.columns else []
 dose_county_opts    = sort_opts(df_dose_raw["county"])                           if "county"     in df_dose_raw.columns else []
-dose_city_opts      = sort_opts(df_dose_raw["city"])                            if "city"       in df_dose_raw.columns else []
 dose_zip_opts       = sort_opts(df_dose_raw["zip"])                             if "zip"        in df_dose_raw.columns else []
 dose_year_opts      = sort_opts(df_dose_raw["year"])                             if "year"       in df_dose_raw.columns else []
 dose_residency_opts = sort_opts(df_dose_raw["hawaii_residency"])                if "hawaii_residency" in df_dose_raw.columns else []
@@ -115,7 +114,6 @@ filters_card_dose = make_filters_card(
     filters=[
         dropdown_filter("Substance", "dose-substance-filter", options=opts_list(dose_substance_opts), multi=True, placeholder="All"),
         dropdown_filter("County", "dose-county-filter", options=opts_list(dose_county_opts), multi=True, placeholder="All"),
-        dropdown_filter("City", "dose-city-filter", options=opts_list(dose_city_opts), multi=True, placeholder="All"),
         dropdown_filter("Calendar Year", "dose-year-filter", options=opts_list(dose_year_opts), multi=True, placeholder="All"),
         dropdown_filter("Hawaii Resident", "dose-hawaii-residency-filter", options=opts_list(dose_residency_opts), multi=True, placeholder="All"),
         dropdown_filter("Age Group", "dose-age-filter", options=opts_list(dose_age_opts), multi=True, placeholder="All"),
@@ -234,7 +232,6 @@ layout = layout()
 @callback(
     Output("dose-substance-filter", "value"),
     Output("dose-county-filter", "value"),
-    Output("dose-city-filter", "value"),
     Output("dose-year-filter", "value"),
     Output("dose-hawaii-residency-filter", "value"),
     Output("dose-age-filter", "value"),
@@ -244,7 +241,7 @@ layout = layout()
     prevent_initial_call=True,
 )
 def reset_dose_filters(_n_clicks):
-    return None, None, None, None, None, None, None, None
+    return None, None, None, None, None, None, None
 
 
 @callback(
@@ -261,7 +258,6 @@ def reset_dose_filters(_n_clicks):
     Output("table-year-dose", "children"),
     Input("dose-substance-filter", "value"),
     Input("dose-county-filter", "value"),
-    Input("dose-city-filter", "value"),
     Input("dose-year-filter", "value"),
     Input("dose-hawaii-residency-filter", "value"),
     Input("dose-age-filter", "value"),
@@ -269,7 +265,7 @@ def reset_dose_filters(_n_clicks):
     Input("dose-race-ethnicity-filter", "value"),
 )
 
-def update_dashboard(substance, county, city, year, hawaii_residency, age, sex, race_ethnicity):
+def update_dashboard(substance, county, year, hawaii_residency, age, sex, race_ethnicity):
     """
     This function runs every time the user changes a DOSE filter.
     It updates all the DOSE visualizations and tables.
@@ -279,16 +275,6 @@ def update_dashboard(substance, county, city, year, hawaii_residency, age, sex, 
         """Small helper for filter logic."""
         if val is None or (isinstance(val, (list, tuple)) and len(val) == 0):
             return frame
-        if col == "city":
-            # Normalize both city column and filter value(s) for robust matching
-            def norm(s):
-                return str(s).strip().lower() if s is not None else ""
-            city_col = frame["city"].astype(str).apply(norm)
-            if isinstance(val, (list, tuple)):
-                norm_vals = set(norm(v) for v in val if v is not None)
-                return frame[city_col.isin(norm_vals)]
-            else:
-                return frame[city_col == norm(val)]
         if isinstance(val, (list, tuple)):
             return frame[frame[col].isin(val)]
         return frame[frame[col] == val]
@@ -299,7 +285,6 @@ def update_dashboard(substance, county, city, year, hawaii_residency, age, sex, 
     # Only apply filters for columns that actually exist.
     if "substance" in dose_df.columns:          dose_df = apply_filter(dose_df, "substance", substance)
     if "county" in dose_df.columns:             dose_df = apply_county_filter(dose_df, county)
-    if "city" in dose_df.columns:               dose_df = apply_filter(dose_df, "city", city)
     if "year" in dose_df.columns:               dose_df = apply_year_filter(dose_df, "year", year)
     if "hawaii_residency" in dose_df.columns:   dose_df = apply_filter(dose_df, "hawaii_residency", hawaii_residency)
     if "age_group" in dose_df.columns:          dose_df = apply_filter(dose_df, "age_group", age)

@@ -65,7 +65,7 @@ def load_diagnosis_dataframe_from_db():
         df["year"] = pd.to_numeric(df["year"], errors="coerce")
 
     # Clean up text columns by catching true nulls, stripping whitespace, and catching empty strings
-    text_cols = ["diagnosis", "diagnosis_type", "county", "city", "zip", "hawaii_residency", "age_group", "sex", "race_ethnicity"]
+    text_cols = ["diagnosis", "diagnosis_type", "county", "zip", "hawaii_residency", "age_group", "sex", "race_ethnicity"]
     for col in text_cols:
         if col in df.columns:
             # Handle true nulls, convert to string, and strip whitespace
@@ -111,7 +111,6 @@ total_unique = df_raw["record_id"].nunique() if "record_id" in df_raw.columns el
 su_opts                 = sort_opts(df_raw.loc[df_raw["diagnosis_type"] == "su", "diagnosis"])  if "diagnosis"          in df_raw.columns else []
 mh_opts                 = sort_opts(df_raw.loc[df_raw["diagnosis_type"] == "mh", "diagnosis"])  if "diagnosis"          in df_raw.columns else []
 county_opts             = sort_opts(df_raw["county"])                                           if "county"             in df_raw.columns else []
-city_opts               = sort_opts(df_raw["city"])                                             if "city"               in df_raw.columns else []
 year_opts               = sort_opts(df_raw["year"])                                             if "year"               in df_raw.columns else []
 age_opts                = sort_opts(df_raw["age_group"])                                        if "age_group"          in df_raw.columns else []
 sex_opts                = sort_opts(df_raw["sex"])                                              if "sex"                in df_raw.columns else []
@@ -154,7 +153,6 @@ filters_card = make_filters_card(
         dropdown_filter("Substance", "discharges-cooccur-su-filter", options=opts_list(su_opts), multi=True, placeholder="All"),
         dropdown_filter("Mental Health Diagnosis", "discharges-cooccur-mh-filter", options=opts_list(mh_opts), multi=True, placeholder="All"),
         dropdown_filter("County", "discharges-cooccur-county-filter", options=opts_list(county_opts), multi=True, placeholder="All"),
-        dropdown_filter("City", "discharges-cooccur-city-filter", options=opts_list(city_opts), multi=True, placeholder="All"),
         dropdown_filter("Year", "discharges-cooccur-year-filter", options=opts_list(year_opts), multi=True, placeholder="All"),
         dropdown_filter("Age Group", "discharges-cooccur-age-filter", options=opts_list(age_opts), multi=True, placeholder="All"),
         dropdown_filter("Sex", "discharges-cooccur-sex-filter", options=opts_list(sex_opts), multi=True, placeholder="All"),
@@ -228,7 +226,6 @@ def layout():
     Output("discharges-cooccur-su-filter", "value"),
     Output("discharges-cooccur-mh-filter", "value"),
     Output("discharges-cooccur-county-filter", "value"),
-    Output("discharges-cooccur-city-filter", "value"),
     Output("discharges-cooccur-year-filter", "value"),
     Output("discharges-cooccur-age-filter", "value"),
     Output("discharges-cooccur-sex-filter", "value"),
@@ -240,7 +237,7 @@ def layout():
 
 def reset_discharges_filters(_n_clicks):
     # Reset all multi-select dropdowns to their default empty state.
-    return None, None, None, None, None, None, None, None, None
+    return None, None, None, None, None, None, None, None
 
 @callback(
     # kpi card
@@ -261,14 +258,13 @@ def reset_discharges_filters(_n_clicks):
     Input("discharges-cooccur-su-filter", "value"),
     Input("discharges-cooccur-mh-filter", "value"),
     Input("discharges-cooccur-county-filter", "value"),
-    Input("discharges-cooccur-city-filter", "value"),
     Input("discharges-cooccur-year-filter", "value"),
     Input("discharges-cooccur-age-filter", "value"),
     Input("discharges-cooccur-sex-filter", "value"),
     Input("discharges-cooccur-race-ethnicity-filter", "value"),
     Input("discharges-cooccur-hawaii-residency-filter", "value"),
 )
-def update_dashboard(su, mh, county, city, year, age, sex, race_ethnicity, hawaii_residency):
+def update_dashboard(su, mh, county, year, age, sex, race_ethnicity, hawaii_residency):
     """
     This function runs every time the user changes a filter.
     It updates all the discharge visualizations and tables.
@@ -288,7 +284,6 @@ def update_dashboard(su, mh, county, city, year, age, sex, race_ethnicity, hawai
     
     # Apply the remaining filters
     if "county" in dff.columns:                 dff = apply_county_filter(dff, county)
-    if "city" in dff.columns:                   dff = apply_filter(dff, "city", city)
     if "year" in dff.columns:                   dff = apply_year_filter(dff, "year", year)
     if "age_group" in dff.columns:              dff = apply_filter(dff, "age_group", age)
     if "sex" in dff.columns:                    dff = apply_filter(dff, "sex", sex)
