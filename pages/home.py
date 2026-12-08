@@ -26,6 +26,10 @@ layout = dbc.Container(
                 dbc.ListGroupItem(html.A("Adult Mental Health Division (AMHD)", href="/amhd")),
                 dbc.ListGroupItem(html.A("Child and Adolescent Mental Health Division (CAMHD)", href="/camhd")),
                 dbc.ListGroupItem(html.A("Licensed Crisis Residential Shelters (LCRS)", href="/lcrs")),
+                dbc.ListGroupItem(html.A("Co-occurring mh/su Discharges", href="/discharges-cooccurring-sole-tab")),
+                dbc.ListGroupItem(html.A("Co-occurring ADAD Clients Served", href="/adad-cooccurring-sole-tab")),
+                dbc.ListGroupItem(html.A("Co-occurring AMHD Clients Served", href="/amhd-cooccurring-sole-tab")),
+                dbc.ListGroupItem(html.A("Co-occurring CAMHD Clients Served", href="/camhd-cooccurring-sole-tab")),
 
             ]
         ),

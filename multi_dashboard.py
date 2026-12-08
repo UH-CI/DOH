@@ -25,6 +25,10 @@ TAB_PATHS = {
     "/sudors-polysubstance": "SUDORS Polysubstance Co-occurrence",
     "/wonder-overview": "CDC WONDER Overdose Deaths Overview",
     "/wonder-breakdown": "WONDER Overdose Deaths Breakdown",
+    "/discharges-cooccurring-sole-tab": "Co-occurring mh/su Discharges",
+    "/adad-cooccurring-sole-tab": "ADAD Co-Occurring Clients Served",
+    "/amhd-cooccurring-sole-tab": "AMHD Co-Occurring Clients Served",
+    "/camhd-cooccurring-sole-tab": "CAMHD Co-Occurring Clients Served",
 }
 
 DEFAULT_PATH = "/discharges-su"
@@ -81,6 +85,10 @@ ROUTE_TO_GROUP = {
     "/amhd-cooccurring": "amhd",
     "/lcrs": "lcrs",
     "/sicm": "lcrs",
+    "/discharges-cooccurring-sole-tab": "discharges-cooccurring-sole-tab",
+    "/adad-cooccurring-sole-tab": "adad-cooccurring-sole-tab",
+    "/amhd-cooccurring-sole-tab": "amhd-cooccurring-sole-tab",
+    "/camhd-cooccurring-sole-tab": "camhd-cooccurring-sole-tab",
     # "/polysubstance-alt": "substance",
     # Example future route mapping:
     # "/new-overview": "new-visuals",
