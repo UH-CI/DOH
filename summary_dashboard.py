@@ -65,9 +65,9 @@ def load_discharges_su_data():
 
 def load_discharges_cooccurring_data():
     """Load co-occurring substance use and mental health discharges data."""
-    sql = load_sql_query("load_overview_discharges_su_cooccurring_summary")
+    sql = load_sql_query("load_overview_discharges_cooccurring_summary")
     df = execute_query(sql)
-    print(f"load_overview_discharges_su_cooccurring_summary returned {len(df):,} rows")
+    print(f"load_overview_discharges_cooccurring_summary returned {len(df):,} rows")
     if df.empty:
         raise RuntimeError("Query returned 0 rows.")
     if "year" in df.columns:
@@ -392,7 +392,7 @@ row2_col1_data.columns = ["year", "discharges"]
 
 row2_col2_data = df_discharges_su[
     df_discharges_su["substance"].str.contains(
-        "Other Stimulant \\(includes Methamphetamine\\)",
+        "Methamphetamine",
         case=False,
         na=False,
         regex=True
@@ -424,7 +424,7 @@ row2_col4_data = row2_col4_data.groupby("year")["num_substance"].sum().reset_ind
 row2_col4_data.columns = ["year", "discharges"]
 
 # Row 3: Co-occurring SU & MH Discharges
-row3_col1_data = df_cooccurring.groupby("year")["diagnosis_count"].sum().reset_index()
+row3_col1_data = df_cooccurring.groupby("year")["record_id"].nunique().reset_index()
 row3_col1_data.columns = ["year", "count"]
 
 row3_col2_data = df_cooccurring[
@@ -435,7 +435,7 @@ row3_col2_data = df_cooccurring[
         regex=False
     )
 ].copy()
-row3_col2_data = row3_col2_data.groupby("year")["diagnosis_count"].sum().reset_index()
+row3_col2_data = row3_col2_data.groupby("year")["record_id"].nunique().reset_index()
 row3_col2_data.columns = ["year", "count"]
 
 row3_col3_data = df_cooccurring[
@@ -446,7 +446,7 @@ row3_col3_data = df_cooccurring[
         regex=False
     )
 ].copy()
-row3_col3_data = row3_col3_data.groupby("year")["diagnosis_count"].sum().reset_index()
+row3_col3_data = row3_col3_data.groupby("year")["record_id"].nunique().reset_index()
 row3_col3_data.columns = ["year", "count"]
 
 

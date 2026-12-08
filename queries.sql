@@ -239,7 +239,9 @@ SELECT
   sum(deaths)
 FROM wonder_overview
 WHERE year IS NOT NULL
+and county <> 'Statewide'
 group by year;
+
 
 -- name: load_overview_wonder_deaths_by_substance
 SELECT
@@ -248,8 +250,10 @@ SELECT
   sum(deaths)
 FROM wonder_substance
 WHERE year IS NOT NULL
+and county <> 'Statewide'
 group by year, substance
-order by year;
+order by year, substance;
+
 
 -- name: load_overview_discharges_su
 SELECT
@@ -264,19 +268,16 @@ group by de.year
 order by de.year;
 
 
-
--- name: load_overview_discharges_su_cooccurring_summary
-SELECT 
- diagnosis,
- CAST(de.year AS INTEGER) AS year,
- count(dx.diagnosis) AS diagnosis_count
-FROM adad_discharges_diagnosis dx
-INNER JOIN adad_discharges_demographics de 
- ON de.record_id = dx.record_id
+-- name: load_overview_discharges_cooccurring_summary
+SELECT DISTINCT
+  de.record_id,
+  dx.diagnosis,
+  CAST(de.year AS INTEGER) AS year
+FROM adad_discharges_demographics de
+LEFT JOIN adad_discharges_diagnosis dx
+  ON de.record_id = dx.record_id
 WHERE de.year IS NOT NULL
-AND de.is_cooccurring_mh_and_su = 1
-group by year, dx.diagnosis
-order by year;
+  AND de.is_cooccurring_mh_and_su = 1;
 
 
 -- name: load_discharges_cooccuring_su_and_mh
@@ -487,22 +488,20 @@ SELECT
 FROM BH808_Overview_CMO_Dispatches
 Order by Date;
 
+
 -- name: load_overview_discharges_su_with_substance
-WITH dx AS (
-  SELECT DISTINCT 
-    record_id, 
-    diagnosis AS substance
-  FROM adad_discharges_diagnosis
-  WHERE diagnosis IS NOT NULL AND TRIM(diagnosis) <> ''
-)
 SELECT
-  CAST(de.year AS INTEGER) AS year,
-  dx.substance,
+  dx.diagnosis as substance,
+  de.year,
   COUNT(DISTINCT dx.record_id) AS num_substance
-FROM dx
-JOIN adad_discharges_demographics de 
-ON de.record_id = dx.record_id
-WHERE de.year IS NOT NULL
-AND de.is_su_only = 1
-GROUP BY de.year, dx.substance
-ORDER BY de.year, dx.substance;
+FROM 
+	adad_discharges_demographics de 
+	LEFT JOIN adad_discharges_diagnosis dx
+		ON de.record_id = dx.record_id
+    AND dx.is_substance = 1
+	WHERE 
+    de.is_substance_use = 1
+  	AND dx.diagnosis <> 'All Drugs'
+GROUP BY de.year, dx.diagnosis
+ORDER BY de.year, dx.diagnosis;
+
