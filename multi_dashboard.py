@@ -1,5 +1,7 @@
 # multi_dashboard.py
 from dash import Dash, html, dcc, page_container, callback, Input, Output
+from cache_config import init_cache
+
 import dash_bootstrap_components as dbc
 
 TAB_PATHS = {
@@ -132,6 +134,8 @@ app = Dash(
     suppress_callback_exceptions=True,
 )
 server = app.server
+init_cache(app.server)
+
 app.title = "Substance Use Dashboards"
 
 app.layout = dbc.Container(
