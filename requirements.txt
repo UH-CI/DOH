@@ -7,3 +7,4 @@ gunicorn
 pyodbc
 python-dotenv
 psycopg2-binary
+flask_caching
