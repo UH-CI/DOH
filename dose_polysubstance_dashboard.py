@@ -5,6 +5,7 @@ import pandas as pd
 import numpy as np
 import dash_bootstrap_components as dbc
 from dash import dcc, html, Input, Output, callback
+from cache_config import cache
 import plotly.express as px
 import plotly.graph_objects as go
 import plotly.io as pio
@@ -305,6 +306,7 @@ layout = layout()
     Input("dose-polysubstance-reset-filters-btn", "n_clicks"),
     prevent_initial_call=True,
 )
+@cache.memoize(timeout=86400)
 def reset_filters(_n_clicks):
     return None, None, None, None, None, None, None
 
@@ -330,6 +332,7 @@ def reset_filters(_n_clicks):
     Input("dose-polysubstance-race-filter", "value"),
     Input("dose-polysubstance-residency-filter", "value"),
 )
+@cache.memoize(timeout=86400)
 def update_dashboard(substance, year, county, age, sex, race, residency):
     """Update all visualizations based on filter selections."""
     

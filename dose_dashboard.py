@@ -4,6 +4,7 @@ from db_utils import execute_query
 import pandas as pd
 import dash_bootstrap_components as dbc
 from dash import dcc, html, Input, Output, callback
+from cache_config import cache
 import plotly.express as px
 import json
 from theme import register_template
@@ -240,6 +241,7 @@ layout = layout()
     Input("dose-reset-filters-btn", "n_clicks"),
     prevent_initial_call=True,
 )
+@cache.memoize(timeout=86400)
 def reset_dose_filters(_n_clicks):
     return None, None, None, None, None, None, None
 
@@ -264,7 +266,7 @@ def reset_dose_filters(_n_clicks):
     Input("dose-sex-filter", "value"),
     Input("dose-race-ethnicity-filter", "value"),
 )
-
+@cache.memoize(timeout=86400)
 def update_dashboard(substance, county, year, hawaii_residency, age, sex, race_ethnicity):
     """
     This function runs every time the user changes a DOSE filter.

@@ -4,6 +4,7 @@ from db_utils import execute_query
 import pandas as pd
 import dash_bootstrap_components as dbc
 from dash import dcc, html, Input, Output, callback
+from cache_config import cache
 import plotly.express as px
 from theme import register_template
 from dashboard_utils import (
@@ -191,6 +192,7 @@ layout = layout()
     Input("camhd-reset-btn", "n_clicks"),
     prevent_initial_call=True,
 )
+@cache.memoize(timeout=86400)
 def reset_camhd_filters(_n_clicks):
     return None, str(min_date), str(max_date)
 
@@ -203,6 +205,7 @@ def reset_camhd_filters(_n_clicks):
     Input("camhd-start-date", "value"),
     Input("camhd-end-date", "value"),
 )
+@cache.memoize(timeout=86400)
 def update_dashboard(view, sel_years, start_date, end_date):
     dff = df_raw.copy()
 

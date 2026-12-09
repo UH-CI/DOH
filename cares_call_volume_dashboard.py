@@ -4,6 +4,7 @@ from db_utils import execute_query
 import pandas as pd
 import dash_bootstrap_components as dbc
 from dash import dcc, html, Input, Output, callback
+from cache_config import cache
 import plotly.express as px
 from theme import register_template
 from dashboard_utils import (
@@ -223,6 +224,7 @@ def layout():
     Input("cares-reset-btn", "n_clicks"),
     prevent_initial_call=True,
 )
+@cache.memoize(timeout=86400)
 def reset_cares_filters(_n_clicks):
     return None, None, None
 
@@ -236,6 +238,7 @@ def reset_cares_filters(_n_clicks):
     Input("cares-month-filter", "value"),
     Input("cares-crisis-line-filter", "value"),
 )
+@cache.memoize(timeout=86400)
 def update_dashboard(view, sel_years, sel_months, sel_crisis):
     dff = df_raw.copy()
 

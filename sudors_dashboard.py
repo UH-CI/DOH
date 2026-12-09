@@ -2,6 +2,7 @@ from db_utils import execute_query
 import pandas as pd
 import dash_bootstrap_components as dbc
 from dash import dcc, html, Input, Output, callback
+from cache_config import cache
 import plotly.express as px
 from theme import register_template
 import re
@@ -198,7 +199,7 @@ layout = layout()
     Input("sudors-reset-filters-btn", "n_clicks"),
     prevent_initial_call=True,
 )
-
+@cache.memoize(timeout=86400)
 def reset_all_filters(_n_clicks):
     # Reset all multi-select dropdowns to their default empty state.
     return None, None, None, None, None, None
@@ -224,7 +225,7 @@ def reset_all_filters(_n_clicks):
     Input("sudors-race-filter", "value"),
     Input("sudors-year-filter", "value"),
 )
-
+@cache.memoize(timeout=86400)
 def update_dashboard(substance, homeless, sex, age, race, year):
     """
     This function runs every time the user changes a filter.

@@ -4,6 +4,7 @@ from db_utils import execute_query
 import pandas as pd
 import dash_bootstrap_components as dbc
 from dash import dcc, html, Input, Output, callback
+from cache_config import cache
 import plotly.express as px
 from theme import register_template
 from dashboard_utils import (
@@ -272,6 +273,7 @@ layout = layout()
     Input("adad-reset-btn", "n_clicks"),
     prevent_initial_call=True,
 )
+@cache.memoize(timeout=86400)
 def reset_adad_filters(_n_clicks):
     return None, None, None, None, str(min_date), str(max_date)
 
@@ -292,6 +294,7 @@ def reset_adad_filters(_n_clicks):
     Input("adad-start-date", "value"),
     Input("adad-end-date", "value"),
 )
+@cache.memoize(timeout=86400)
 def update_dashboard(view, sel_years, sel_months, sel_modalities, sel_counties, start_date, end_date):
     dff = df_raw.copy()
 

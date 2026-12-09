@@ -4,6 +4,7 @@ from db_utils import execute_query
 import pandas as pd
 import dash_bootstrap_components as dbc
 from dash import dcc, html, Input, Output, callback
+from cache_config import cache
 import plotly.express as px
 from theme import register_template
 from dashboard_utils import (
@@ -202,6 +203,7 @@ def _filter_amhd_cooccurring_series(df, sel_years, sel_service_categories=None):
     Input("amhd-cooccurring-reset-btn", "n_clicks"),
     prevent_initial_call=True,
 )
+@cache.memoize(timeout=86400)
 def reset_amhd_cooccurring_filters(_n_clicks):
     return None, None
 
@@ -214,6 +216,7 @@ def reset_amhd_cooccurring_filters(_n_clicks):
     Input("amhd-cooccurring-year-filter", "value"),
     Input("amhd-cooccurring-service-category-filter", "value"),
 )
+@cache.memoize(timeout=86400)
 def update_dashboard(view, sel_years, sel_service_categories):
     """Single callback to update all components on the dashboard."""
     

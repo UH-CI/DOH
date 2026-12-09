@@ -2,6 +2,7 @@ from db_utils import execute_query
 import pandas as pd
 import dash_bootstrap_components as dbc
 from dash import dcc, html, Input, Output, callback
+from cache_config import cache
 import plotly.express as px
 from theme import register_template
 from dashboard_utils import (
@@ -249,6 +250,7 @@ layout = layout_for(is_mobile=False)
     Input("wonder-reset-filters-btn", "n_clicks"),
     prevent_initial_call=True,
 )
+@cache.memoize(timeout=86400)
 def reset_all_filters(_n_clicks):
     # Reset both filters to default empty state.
     return [], []
@@ -260,7 +262,7 @@ def reset_all_filters(_n_clicks):
     Input("wonder-county-filter", "value"),
     Input("wonder-year-filter", "value"),
 )
-
+@cache.memoize(timeout=86400)
 def update_dashboard(county, year):
     """
     This function runs every time the user changes a filter.

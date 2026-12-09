@@ -3,6 +3,7 @@
 import pandas as pd
 import dash_bootstrap_components as dbc
 from dash import dcc, html, Output, Input, callback
+from cache_config import cache
 import plotly.express as px
 
 from config import USE_MSSQL
@@ -124,6 +125,7 @@ def layout():
     Output("cmo-referral-bar", "figure"),
     Input("cmo-trigger", "children"),
 )
+@cache.memoize(timeout=86400)
 def update_dashboard(_):
     """
     Simplified callback that generates the bar chart from pre-aggregated data,

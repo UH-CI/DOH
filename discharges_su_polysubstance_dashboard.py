@@ -9,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 import dash_bootstrap_components as dbc
 from dash import dcc, html, Input, Output, callback
+from cache_config import cache
 import plotly.express as px
 import plotly.graph_objects as go
 import plotly.io as pio
@@ -523,6 +524,7 @@ layout = layout_for(is_mobile=False)
     Input("polysubstance-race-ethnicity-filter", "value"),
     Input("polysubstance-hawaii-residency-filter", "value"),
 )
+@cache.memoize(timeout=86400)
 def update(substance, age, sex, county, year, race_ethnicity, hawaii_residency):
     # Base frame for co-occurrence-aware charts: apply non-substance filters only.
     dff_base = df_raw.copy()
@@ -890,6 +892,7 @@ def update(substance, age, sex, county, year, race_ethnicity, hawaii_residency):
     Input("polysubstance-reset-filters-btn", "n_clicks"),
     prevent_initial_call=True
 )
+@cache.memoize(timeout=86400)
 def reset_filters(n):
     """
     When the user clicks the Reset button, clear every filter.
@@ -917,6 +920,7 @@ def reset_filters(n):
     Input("polysubstance-race-ethnicity-filter", "value"),
     Input("polysubstance-hawaii-residency-filter", "value"),
 )
+@cache.memoize(timeout=86400)
 def update_dashboard(selected_substances, is_mobile, age, sex, county, year, race_ethnicity, hawaii_residency):
     """
     Unified callback that updates the heatmap, grouped bar chart, and sunburst

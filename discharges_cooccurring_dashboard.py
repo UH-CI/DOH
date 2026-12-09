@@ -4,6 +4,7 @@ from db_utils import execute_query
 import pandas as pd
 import dash_bootstrap_components as dbc
 from dash import html, Input, Output, callback
+from cache_config import cache
 import plotly.express as px
 from theme import register_template
 from dashboard_utils import (
@@ -234,7 +235,7 @@ def layout():
     Input("discharges-cooccur-reset-filters-btn", "n_clicks"),
     prevent_initial_call=True,
 )
-
+@cache.memoize(timeout=86400)
 def reset_discharges_filters(_n_clicks):
     # Reset all multi-select dropdowns to their default empty state.
     return None, None, None, None, None, None, None, None
@@ -264,6 +265,7 @@ def reset_discharges_filters(_n_clicks):
     Input("discharges-cooccur-race-ethnicity-filter", "value"),
     Input("discharges-cooccur-hawaii-residency-filter", "value"),
 )
+@cache.memoize(timeout=86400)
 def update_dashboard(su, mh, county, year, age, sex, race_ethnicity, hawaii_residency):
     """
     This function runs every time the user changes a filter.
