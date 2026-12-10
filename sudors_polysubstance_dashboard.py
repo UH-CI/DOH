@@ -71,7 +71,7 @@ def load_sudors_dataframe_from_db():
 
    # For these columns, replace missing values with "Unknown"
    # so we don't get blank labels in filters and tables.
-   for col in ["substance", "homeless", "sex", "age_cat", "race_ethnicity", "year"]:
+   for col in ["substance", "homeless", "sex", "age_cat", "race_ethnicity", "is_hawaii_resident", "year"]:
        if col in df.columns:
            df[col] = df[col].fillna("Unknown")
    return df
@@ -91,6 +91,7 @@ sex_opts        = sort_opts(df_raw["sex"])                           if "sex"   
 age_opts        = sort_opts(df_raw["age_cat"])                       if "age_cat"           in df_raw.columns else []
 race_opts       = sort_opts(df_raw["race_ethnicity"])                if "race_ethnicity"    in df_raw.columns else []
 year_opts       = sort_opts(df_raw["year"])                          if "year"              in df_raw.columns else []
+hawaii_residency_opts = sort_opts(df_raw["is_hawaii_resident"])      if "is_hawaii_resident" in df_raw.columns else []
 
 
 # ----------------------------
@@ -243,6 +244,7 @@ filters_card = make_filters_card(
        dropdown_filter("Sex", "sudors-cooccurrence-sex-filter", options=opts_list(sex_opts), multi=True, placeholder="All"),
        dropdown_filter("Age Group", "sudors-cooccurrence-age-filter", options=opts_list(age_opts), multi=True, placeholder="All"),
        dropdown_filter("Calendar Year", "sudors-cooccurrence-year-filter", options=opts_list(year_opts), multi=True, placeholder="All"),
+       dropdown_filter("Hawaii Resident", "sudors-cooccurrence-hawaii-residency-filter", options=opts_list(hawaii_residency_opts), multi=True, placeholder="All"),
    ],
 )
 
@@ -321,6 +323,7 @@ def layout():
             ("Race/Ethnicity", "sudors-cooccurrence-table-race"),
             ("Sex at Birth", "sudors-cooccurrence-table-sex"),
             ("Homeless", "sudors-cooccurrence-table-homeless"),
+            ("Hawaii Resident", "sudors-cooccurrence-table-hawaii-residency"),
             ("Calendar Year", "sudors-cooccurrence-table-year"),
             ("Age Group", "sudors-cooccurrence-table-age"),
         ],
@@ -366,13 +369,14 @@ layout = layout()
    Output("sudors-cooccurrence-sex-filter", "value"),
    Output("sudors-cooccurrence-age-filter", "value"),
    Output("sudors-cooccurrence-year-filter", "value"),
+   Output("sudors-cooccurrence-hawaii-residency-filter", "value"),
    Input("sudors-cooccurrence-reset-filters-btn", "n_clicks"),
    prevent_initial_call=True,
 )
 @cache.memoize(timeout=86400)
 def reset_cooccurrence_filters(_n_clicks):
    # Reset all multi-select dropdowns to their default empty state.
-   return None, None, None, None, None, None
+   return None, None, None, None, None, None, None
 
 @callback(
    # kpi card
@@ -385,6 +389,7 @@ def reset_cooccurrence_filters(_n_clicks):
     Output("sudors-cooccurrence-table-homeless", "children"),
     Output("sudors-cooccurrence-table-year", "children"),
     Output("sudors-cooccurrence-table-age", "children"),
+    Output("sudors-cooccurrence-table-hawaii-residency", "children"),
    # filters
    Input("sudors-cooccurrence-substance-filter", "value"),
    Input("sudors-cooccurrence-homeless-filter", "value"),
@@ -392,9 +397,10 @@ def reset_cooccurrence_filters(_n_clicks):
    Input("sudors-cooccurrence-age-filter", "value"),
    Input("sudors-cooccurrence-race-filter", "value"),
    Input("sudors-cooccurrence-year-filter", "value"),
+   Input("sudors-cooccurrence-hawaii-residency-filter", "value"),
 )
 @cache.memoize(timeout=86400)
-def update_dashboard(substance, homeless, sex, age, race, year):
+def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency):
    """
    This function runs every time the user changes a filter.
    It updates all the discharge visualizations and tables.
@@ -429,6 +435,7 @@ def update_dashboard(substance, homeless, sex, age, race, year):
    if "age_cat" in dff_base.columns:        dff_base = apply_filter(dff_base, "age_cat", age)
    if "race_ethnicity" in dff_base.columns: dff_base = apply_filter(dff_base, "race_ethnicity", race)
    if "year" in dff_base.columns:           dff_base = apply_year_filter(dff_base, "year", year)
+   if "is_hawaii_resident" in dff_base.columns: dff_base = apply_filter(dff_base, "is_hawaii_resident", hawaii_residency)
 
    dff = dff_base.copy()
    if selected_values and {"incident_id", "substance"}.issubset(dff_base.columns):
@@ -454,6 +461,7 @@ def update_dashboard(substance, homeless, sex, age, race, year):
    table_homeless = summary_table("homeless", categories=homeless_opts, filter_selection=homeless)
    table_year = summary_table("year", categories=year_opts, filter_selection=year)
    table_age = summary_table("age_cat", categories=age_opts, filter_selection=age)
+   table_hawaii_residency = summary_table("is_hawaii_resident", categories=hawaii_residency_opts, filter_selection=hawaii_residency)
 
    # ---------- Bar chart: Deaths by Substance ----------
    if {"substance"}.issubset(dff.columns):
@@ -486,6 +494,7 @@ def update_dashboard(substance, homeless, sex, age, race, year):
                table_homeless,
                table_year,
                table_age,
+               table_hawaii_residency,
            )
 
        def ellipsize(text, max_len=25):
@@ -531,6 +540,7 @@ def update_dashboard(substance, homeless, sex, age, race, year):
        table_homeless,
        table_year,
        table_age,
+       table_hawaii_residency,
    )
 
 @callback(

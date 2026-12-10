@@ -62,7 +62,7 @@ def load_sudors_dataframe_from_db():
 
     # For these columns, replace missing values with "Unknown"
     # so we don't get blank labels in filters and tables.
-    for col in ["substance", "homeless", "sex", "age_cat", "race_ethnicity", "year"]:
+    for col in ["substance", "homeless", "sex", "age_cat", "race_ethnicity", "is_hawaii_resident", "year"]:
         if col in df.columns:
             df[col] = df[col].fillna("Unknown")
     return df
@@ -82,6 +82,7 @@ sex_opts        = sort_opts(df_raw["sex"])                           if "sex"   
 age_opts        = sort_opts(df_raw["age_cat"])                       if "age_cat"    in df_raw.columns else []
 race_opts       = sort_opts(df_raw["race_ethnicity"])                if "race_ethnicity"       in df_raw.columns else []
 year_opts       = sort_opts(df_raw["year"])                          if "year"       in df_raw.columns else []
+hawaii_residency_opts = sort_opts(df_raw["is_hawaii_resident"])      if "is_hawaii_resident" in df_raw.columns else []
 
 # ----------------------------
 # UI Components
@@ -122,6 +123,7 @@ filters_card = make_filters_card(
         dropdown_filter("Sex", "sudors-sex-filter", options=opts_list(sex_opts), multi=True, placeholder="All"),
         dropdown_filter("Age Group", "sudors-age-filter", options=opts_list(age_opts), multi=True, placeholder="All"),
         dropdown_filter("Calendar Year", "sudors-year-filter", options=opts_list(year_opts), multi=True, placeholder="All"),
+        dropdown_filter("Hawaii Resident", "sudors-hawaii-residency-filter", options=opts_list(hawaii_residency_opts), multi=True, placeholder="All"),
     ],
 )
 
@@ -169,6 +171,7 @@ def layout():
             ("Homeless", "sudors-table-homeless"),
             ("Calendar Year", "sudors-table-year"),
             ("Age Group", "sudors-table-age"),
+            ("Hawaii Resident", "sudors-table-hawaii-residency"),
         ],
         xs=12,
         md=3,
@@ -197,13 +200,14 @@ layout = layout()
     Output("sudors-sex-filter", "value"),
     Output("sudors-age-filter", "value"),
     Output("sudors-year-filter", "value"),
+    Output("sudors-hawaii-residency-filter", "value"),
     Input("sudors-reset-filters-btn", "n_clicks"),
     prevent_initial_call=True,
 )
 @cache.memoize(timeout=86400)
 def reset_all_filters(_n_clicks):
     # Reset all multi-select dropdowns to their default empty state.
-    return None, None, None, None, None, None
+    return None, None, None, None, None, None, None
 
 @callback(
     # kpi card
@@ -216,6 +220,7 @@ def reset_all_filters(_n_clicks):
     Output("sudors-table-homeless", "children"),
     Output("sudors-table-year", "children"),
     Output("sudors-table-age", "children"),
+    Output("sudors-table-hawaii-residency", "children"),
     # graphs
     Output("sudors-line", "figure"),
     # filters
@@ -225,9 +230,10 @@ def reset_all_filters(_n_clicks):
     Input("sudors-age-filter", "value"),
     Input("sudors-race-filter", "value"),
     Input("sudors-year-filter", "value"),
+    Input("sudors-hawaii-residency-filter", "value"),
 )
 @cache.memoize(timeout=86400)
-def update_dashboard(substance, homeless, sex, age, race, year):
+def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency):
     """
     This function runs every time the user changes a filter.
     It updates all the discharge visualizations and tables.
@@ -256,6 +262,7 @@ def update_dashboard(substance, homeless, sex, age, race, year):
     if "age_cat" in dff.columns:        dff = apply_filter(dff, "age_cat", age)
     if "race_ethnicity" in dff.columns: dff = apply_filter(dff, "race_ethnicity", race)
     if "year" in dff.columns:           dff = apply_year_filter(dff, "year", year)
+    if "is_hawaii_resident" in dff.columns: dff = apply_filter(dff, "is_hawaii_resident", hawaii_residency)
 
     # Count unique discharges (each record_id represents one discharge).
     # Used to update the total on the KPI card when user selects the filter
@@ -352,5 +359,6 @@ def update_dashboard(substance, homeless, sex, age, race, year):
         summary_table("homeless", categories=homeless_opts, filter_selection=homeless),
         summary_table("year", categories=year_opts, filter_selection=year),
         summary_table("age_cat", categories=age_opts, filter_selection=age),
+        summary_table("is_hawaii_resident", categories=hawaii_residency_opts, filter_selection=hawaii_residency),
         line_fig,
     )
