@@ -34,6 +34,7 @@ FILTER_LABELS = {
     "Hawaii Resident": "Hawaiʻi Resident",
     "Hawaii Residency": "Hawaiʻi Resident",
     "hawaii_residency": "Hawaiʻi Resident",
+    "is_hawaii_resident": "Hawaiʻi Resident",
     "Homeless Status": "Homeless",
     "Is Homeless": "Homeless",
     "homeless": "Homeless",
@@ -53,7 +54,8 @@ FILTER_LABELS = {
     "sex_at_birth": "Sex at Birth",
     "Substance": "Substance Type",
     "Substance Type": "Substance Type",
-    
+    "Bystander Present": "Bystander Present",
+    "bystander_present": "Bystander Present",
 }
 
 MONTH_NAMES = {
@@ -115,6 +117,7 @@ FILTER_LABEL_ORDER = [
     "Homeless",
     "Modality",
     "Service Modality",
+    "Bystander Present",
 ]
 
 
@@ -132,6 +135,7 @@ RIGHT_TABLE_LABEL_ORDER = [
     "Hawaiʻi Resident",
     "Homeless",
     "Service Modality",
+    "Bystander Present",
 ]
 
 
