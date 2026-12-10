@@ -81,6 +81,14 @@ def load_discharge_dataframe_from_db():
 # Load the full dataset once at startup.
 # The callbacks will reuse this instead of hitting the database every time.
 df_raw = load_discharge_dataframe_from_db()
+
+def exclude_unknown_substances(frame: pd.DataFrame) -> pd.DataFrame:
+    """Return only rows with a known, non-empty substance value."""
+    if "substance" not in frame.columns:
+        return frame
+    sub = frame["substance"].astype(str).str.strip().str.lower()
+    return frame[~sub.isin(["unknown", "", "nan", "none"])]
+
 last_updated_value = compute_last_updated_value(df_raw)
 
 # Normalize ZIP values (5-digit strings) so they look cleaner in the filters and tables.
@@ -96,7 +104,7 @@ if "zip" in df_raw.columns:
 total_unique = df_raw["record_id"].nunique()
 
 # Build the lists of choices for each filter only if the column exists.
-substance_opts = sort_opts(df_raw["substance"])                     if "substance"          in df_raw.columns else []
+substance_opts = (sort_opts(exclude_unknown_substances(df_raw)["substance"]) if "substance" in df_raw.columns else [])
 county_opts    = sort_opts(df_raw["county"])                        if "county"             in df_raw.columns else []
 zip_opts       = sort_opts(df_raw["zip"])                           if "zip"                in df_raw.columns else []
 year_opts      = sort_opts(df_raw["year"])                          if "year"               in df_raw.columns else []
@@ -289,8 +297,9 @@ def update_dashboard(substance, county, year, hawaii_residency, age, sex, race_e
 
     # ---------- Bar chart: Discharges by Substance ----------
     if {"substance"}.issubset(dff.columns):
+        dff_sub = exclude_unknown_substances(dff)
         by_sub = (
-            dff.groupby("substance")["record_id"].nunique()
+            dff_sub.groupby("substance")["record_id"].nunique()
             .reset_index(name="count")
             .sort_values("count", ascending=True)
             .tail(10)
@@ -335,8 +344,9 @@ def update_dashboard(substance, county, year, hawaii_residency, age, sex, race_e
 
     # ---------- Line chart: Yearly Discharges by Substance ----------
     if {"year", "substance"}.issubset(dff.columns):
+        dff_sub = exclude_unknown_substances(dff)
         by_ysub = (
-            dff.groupby(["year", "substance"])["record_id"].nunique()
+            dff_sub.groupby(["year", "substance"])["record_id"].nunique()
             .reset_index(name="count")
             .sort_values(["year", "substance"])
         )

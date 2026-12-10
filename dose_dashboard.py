@@ -70,8 +70,15 @@ if "zip" in df_dose_raw.columns:
 total_dose_unique = df_dose_raw["record_id"].nunique()
 last_updated_value = compute_last_updated_value(df_dose_raw)
 
+def exclude_unknown_substances(frame: pd.DataFrame) -> pd.DataFrame:
+    """Return only rows with a known, non-empty substance value."""
+    if "substance" not in frame.columns:
+        return frame
+    sub = frame["substance"].astype(str).str.strip().str.lower()
+    return frame[~sub.isin(["unknown", "", "nan", "none"])]
+
 # Build the lists of choices for DOSE filters
-dose_substance_opts = sort_opts(df_dose_raw["substance"])                       if "substance"  in df_dose_raw.columns else []
+dose_substance_opts = (sort_opts(exclude_unknown_substances(df_dose_raw)["substance"]) if "substance" in df_dose_raw.columns else [])
 dose_county_opts    = sort_opts(df_dose_raw["county"])                           if "county"     in df_dose_raw.columns else []
 dose_zip_opts       = sort_opts(df_dose_raw["zip"])                             if "zip"        in df_dose_raw.columns else []
 dose_year_opts      = sort_opts(df_dose_raw["year"])                             if "year"       in df_dose_raw.columns else []
@@ -303,8 +310,9 @@ def update_dashboard(substance, county, year, hawaii_residency, age, sex, race_e
     dose_bar = px.bar()
     bar_category_count = 1
     if {"substance"}.issubset(dose_df.columns):
+        dose_df_sub = exclude_unknown_substances(dose_df)
         by_dose = (
-            dose_df.groupby("substance")["record_id"].nunique()
+            dose_df_sub.groupby("substance")["record_id"].nunique()
             .reset_index(name="count")
             .sort_values("count", ascending=True)
         )
@@ -338,8 +346,9 @@ def update_dashboard(substance, county, year, hawaii_residency, age, sex, race_e
     # ---------- Line chart: Discharges by Year and Substance ----------
     dose_line = px.line()
     if {"year", "substance"}.issubset(dose_df.columns):
+        dose_df_sub = exclude_unknown_substances(dose_df)
         by_year_substance = (
-            dose_df.groupby(["year", "substance"])["record_id"].nunique()
+            dose_df_sub.groupby(["year", "substance"])["record_id"].nunique()
             .reset_index(name="count")
         )
 
@@ -348,7 +357,7 @@ def update_dashboard(substance, county, year, hawaii_residency, age, sex, race_e
             by_year_substance["substance"].astype(str).str.strip().str.lower() != "all drugs"
         ]
 
-        substances = sort_opts(dose_df["substance"]) if "substance" in dose_df.columns else []
+        substances = sort_opts(dose_df_sub["substance"]) if "substance" in dose_df_sub.columns else []
         # Remove "All Drugs" from the category list as well
         substances = [s for s in substances if str(s).strip().lower() != "all drugs"]
         if substances:
