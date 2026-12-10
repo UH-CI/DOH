@@ -17,6 +17,8 @@ credentials.json
 settings.json
 test_queries.sql
 .coverage
+*spotchecks*
+notes.txt
 
 # OS stuff
 .DS_Store
