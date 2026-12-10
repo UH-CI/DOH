@@ -188,9 +188,9 @@ def layout():
     center_col = dbc.Col(
         [
             graph_block("bar-substances", ""),
-            html.P("Bar chart showing discharges by substance.", className="visually-hidden"),
+            html.P("Bar chart showing discharges by substance use disorder.", className="visually-hidden"),
             graph_block("substance-year-lines", "", line_h),
-            html.P("Line chart showing yearly discharges by substance.", className="visually-hidden"),
+            html.P("Line chart showing yearly discharges by substance use disorder.", className="visually-hidden"),
             graph_block("county-year-lines", "", line_h),
             html.P("Line chart showing yearly discharges by county.", className="visually-hidden"),
             graph_block("age-year-lines", "", line_h),
@@ -296,7 +296,7 @@ def update_dashboard(substance, county, year, hawaii_residency, age, sex, race_e
 
     filter_total = dff["record_id"].nunique()
 
-    # ---------- Bar chart: Discharges by Substance ----------
+    # ---------- Bar chart: Discharges by Substance Use Disorder ----------
     if {"substance"}.issubset(dff.columns):
         dff_sub = exclude_unknown_substances(dff)
         by_sub = (
@@ -339,11 +339,11 @@ def update_dashboard(substance, county, year, hawaii_residency, age, sex, race_e
         )
 
         apply_standard_bar_layout(sub_bar)
-        sub_bar.update_layout(title="Discharges by Substance")
+        sub_bar.update_layout(title="Discharges by Substance Use Disorder")
     else:
         sub_bar = px.bar()
 
-    # ---------- Line chart: Yearly Discharges by Substance ----------
+    # ---------- Line chart: Yearly Discharges by Substance Use Disorder ----------
     if {"year", "substance"}.issubset(dff.columns):
         dff_sub = exclude_unknown_substances(dff)
         by_ysub = (
@@ -379,9 +379,8 @@ def update_dashboard(substance, county, year, hawaii_residency, age, sex, race_e
         apply_standard_line_layout(
             substance_line_fig,
         )
-        substance_line_fig.update_layout(title="Yearly Discharges by Substance")
+        substance_line_fig.update_layout(title="Yearly Discharges by Substance Use Disorder")
 
-    
     else:
         substance_line_fig = px.line()
 

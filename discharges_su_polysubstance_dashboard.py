@@ -367,7 +367,7 @@ def layout_for(is_mobile: bool = False):
                 style={"height": h_stack, "width": "100%"},
                 config={"displayModeBar": True, "displaylogo": False},
             ),
-            "Line chart showing yearly discharges by substance.",
+            "Line chart showing yearly discharges by substance use disorder.",
         ),
         panel(
             dcc.Graph(
@@ -636,7 +636,7 @@ def update(substance, age, sex, county, year, race_ethnicity, hawaii_residency):
         apply_standard_bar_layout(fig_sub, title=bar_title)
 
 
-    # ---------- Line: Yearly Discharges by Substance ----------
+    # ---------- Line: Yearly Discharges by Substance Use Disorder ----------
     line_source = dff
     if selected_substances and {"substance", "record_id"}.issubset(dff_base.columns):
         line_source = records_matching_all_selected_substances(dff_base, selected_substances)
@@ -681,7 +681,7 @@ def update(substance, age, sex, county, year, race_ethnicity, hawaii_residency):
             labels={"year": "Year", "discharges": "Discharges", "substance": "Substance"}
         )
         fig_year_substance.update_traces(
-            hovertemplate="Year %{x}<br>Substance: %{fullData.name}<br>Discharges: %{customdata[0]}<br>Only records containing all selected substances are included.<extra></extra>"
+            hovertemplate="Year %{x}<br>Substance Use Disorder: %{fullData.name}<br>Discharges: %{customdata[0]}<br>Only records containing all selected substances are included.<extra></extra>"
         )
 
         apply_standard_line_layout(

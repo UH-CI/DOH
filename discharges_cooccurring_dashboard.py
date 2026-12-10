@@ -188,11 +188,11 @@ def layout():
     # Center column: the main line and bar charts.
     center_col = dbc.Col([
         graph_block("discharges-cooccur-su-bar", ""),
-        html.P("Bar chart showing discharges by substance.", className="visually-hidden"),
+        html.P("Bar chart showing discharges by substance use disorder.", className="visually-hidden"),
         graph_block("discharges-cooccur-mh-bar", ""),
         html.P("Bar chart showing discharges by mental health diagnosis.", className="visually-hidden"),
         graph_block("discharges-cooccur-line", "", line_h),
-        html.P("Line chart showing yearly discharges by substance.", className="visually-hidden"),
+        html.P("Line chart showing yearly discharges by substance use disorder.", className="visually-hidden"),
         graph_block("discharges-cooccur-mh-line", "", line_h),
         html.P("Line chart showing yearly discharges by mental health diagnosis.", className="visually-hidden"),
     ], xs=12, md=6)
@@ -297,7 +297,7 @@ def update_dashboard(su, mh, county, year, age, sex, race_ethnicity, hawaii_resi
 
     filter_total = dff["record_id"].nunique()
 
-    # ---------- Bar chart: Discharges by Substance ----------
+    # ---------- Bar chart: Discharges by Substance Use Disorder ----------
     if {"record_id", "diagnosis", "diagnosis_type"}.issubset(dff.columns):
         
         # Show all substances in the filtered data
@@ -329,7 +329,7 @@ def update_dashboard(su, mh, county, year, age, sex, race_ethnicity, hawaii_resi
         )
 
         apply_standard_bar_layout(sub_bar)
-        sub_bar.update_layout(title="Discharges by Substance")
+        sub_bar.update_layout(title="Discharges by Substance Use Disorder")
     else:
         sub_bar = px.bar()
 
@@ -368,7 +368,7 @@ def update_dashboard(su, mh, county, year, age, sex, race_ethnicity, hawaii_resi
     else:
         mh_bar = px.bar()
 
-    # ---------- Line chart: Yearly Discharges by Substance ----------
+    # ---------- Line chart: Yearly Discharges by Substance Use Disorder ----------
     if {"record_id", "diagnosis", "diagnosis_type", "year"}.issubset(dff.columns):
 
         su_df = dff[dff["diagnosis_type"] == "su"]
@@ -413,7 +413,7 @@ def update_dashboard(su, mh, county, year, age, sex, race_ethnicity, hawaii_resi
                 x=0,
             ),
         )
-        sub_line.update_layout(title="Yearly Discharges by Substance")
+        sub_line.update_layout(title="Yearly Discharges by Substance Use Disorder")
     else:
         sub_line = px.line()
 

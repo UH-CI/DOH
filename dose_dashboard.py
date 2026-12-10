@@ -486,7 +486,7 @@ def update_dashboard(substance, county, year, hawaii_residency, age, sex, race_e
             )
             apply_standard_map_layout(
                 map_fig,
-                title="DOSE Discharges by Island",
+                title="DOSE Discharges by Zip Code",
                 margin=middle_title_margin,
             )
         else:
@@ -494,7 +494,7 @@ def update_dashboard(substance, county, year, hawaii_residency, age, sex, race_e
             map_fig = px.choropleth_mapbox()
             apply_standard_map_layout(
                 map_fig,
-                title="DOSE Discharges by Island",
+                title="DOSE Discharges by Zip Code",
                 margin=middle_title_margin,
             )
     else:
@@ -502,7 +502,7 @@ def update_dashboard(substance, county, year, hawaii_residency, age, sex, race_e
         map_fig = px.choropleth_mapbox()
         apply_standard_map_layout(
             map_fig,
-            title="DOSE Discharges by Island",
+            title="DOSE Discharges by Zip Code",
             margin=middle_title_margin,
         )
 
