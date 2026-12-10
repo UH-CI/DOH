@@ -41,6 +41,7 @@ import pandas as pd
 import sqlite3
 from pathlib import Path
 from pandas.errors import ParserError
+from clear_cache import clear_cache
 
 # Database name
 DB_NAME = "DOH_AMHD_NO_PII.db"
@@ -123,5 +124,8 @@ conn.execute("CREATE INDEX IF NOT EXISTS idx_amhd_mh_services_view_patid ON amhd
 conn.commit()
 
 conn.close()
+
+print("Clearing cache") 
+clear_cache() # empty the cache directory
 
 # python -c "import sqlite3; conn = sqlite3.connect('DOH_AMHD_NO_PII.db'); cursor = conn.cursor(); cursor.execute('PRAGMA table_info(discharge_data_view_demographics)'); print('discharge_data_view_demographics columns:'); [print(f\"  {row[1]}\") for row in cursor.fetchall()]; conn.close()"
