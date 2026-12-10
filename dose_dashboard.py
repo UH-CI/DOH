@@ -150,7 +150,8 @@ def layout():
         reset_filters_button_dose,
         filters_card_dose,
         helper_text=dose_sidebar_text,
-        last_updated_value=last_updated_value,
+        #last_updated_value=last_updated_value,
+        last_updated_value='Dec. 31, 2025',
         xs=12,
         md=4,  # Updated from 3 to 4 to maintain ratio inside the new md=9 wrapper
     )

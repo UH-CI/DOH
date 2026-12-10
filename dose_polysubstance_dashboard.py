@@ -221,7 +221,8 @@ def layout():
         reset_filters_button,
         filters_card,
         helper_text=dose_polysubstance_sidebar_text,
-        last_updated_value=last_updated_value,
+        #last_updated_value=last_updated_value,
+        last_updated_value='Dec. 31, 2025',
         xs=12,
         md=3,
     )

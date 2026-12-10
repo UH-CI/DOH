@@ -263,7 +263,8 @@ def layout():
         reset_filters_button,
         filters_card,
         helper_text=sudors_cooccurrence_sidebar_text,
-        last_updated_value=last_updated_value,
+        #last_updated_value=last_updated_value,
+        last_updated_value='Oct. 06, 2026',        
         xs=12,
         md=4, # CHANGED from 3 to 4
     )
