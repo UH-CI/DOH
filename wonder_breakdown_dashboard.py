@@ -78,7 +78,7 @@ wonder_age_group_opts = sort_opts(df_raw_age_group["age_group"]) if "age_group" 
 wonder_substance_opts = sort_opts(df_raw_substance["substance"]) if "substance" in df_raw_substance.columns else []
 
 DEFAULT_COUNTY = "Statewide" if "Statewide" in wonder_county_opts else (wonder_county_opts[0] if wonder_county_opts else None)
-DEFAULT_YEAR = wonder_year_opts[-1] if wonder_year_opts else None
+DEFAULT_YEAR = wonder_year_opts[0] if wonder_year_opts else None
 
 def opts_list(values):
     """
