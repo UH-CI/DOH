@@ -21,4 +21,4 @@ import multi_dashboard
 
 # Run the app
 if __name__ == "__main__":
-    multi_dashboard.app.run(debug=True)
+    multi_dashboard.app.run(debug=False)
