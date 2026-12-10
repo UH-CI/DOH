@@ -93,7 +93,30 @@ FROM
 	LEFT JOIN adad_dose_diagnosis dx
 		ON de.record_id = dx.record_id
 		AND dx.is_substance = 1
-	WHERE de.is_substance_use = 1
+	WHERE de.is_substance_use = 1;
+
+
+-- name: load_dose_cooccurring_mh_su_data
+SELECT
+  de.record_id,
+  dx.diagnosis as substance,
+  CASE 
+    WHEN dx.is_mental = 1 THEN 'mh'
+    WHEN dx.is_substance = 1 THEN 'su'
+  END AS diagnosis_type,
+  de.patient_county as county, 
+  '' as city,
+  de.zip, 
+  de.hawaii_residency,
+  de.age_group, 
+  de.sex, 
+  de.race_ethnicity,
+  de.year
+FROM 
+	adad_dose_demographics de 
+	LEFT JOIN adad_dose_diagnosis dx
+		ON de.record_id = dx.record_id
+	WHERE de.is_cooccurring_mh_and_su = 1;
 
 
 -- name: load_dose_polysubstance_data
@@ -136,6 +159,7 @@ SELECT distinct
   m.sex, 
   m.age_cat, 
   m.race_ethnicity,
+  m.is_hawaii_resident,
   m.year
 FROM adad_sudors_diagnosis as dx
 	INNER JOIN adad_sudors_demographics m 
@@ -161,6 +185,7 @@ SELECT
   de.sex,
   de.age_cat,
   de.race_ethnicity,
+  de.is_hawaii_resident,
   CAST(de.year AS INTEGER) AS year
 FROM dx
 INNER JOIN adad_sudors_demographics AS de
@@ -175,7 +200,8 @@ SELECT
   county,
   deaths
 FROM wonder_overview
-WHERE year IS NOT NULL;
+WHERE year IS NOT NULL
+and year < 2021;
 
 
 -- name: load_wonder_substance
@@ -185,7 +211,8 @@ SELECT
   substance,
   deaths
 FROM wonder_substance
-WHERE year IS NOT NULL;
+WHERE year IS NOT NULL
+and year < 2021;
 
 
 -- name: load_wonder_race
@@ -195,7 +222,8 @@ SELECT
   race,
   deaths
 FROM wonder_race
-WHERE year IS NOT NULL;
+WHERE year IS NOT NULL
+and year < 2021;
 
 
 -- name: load_wonder_age_group
@@ -206,7 +234,8 @@ SELECT
   deaths,
   precedence
 FROM wonder_age_group
-WHERE year IS NOT NULL;
+WHERE year IS NOT NULL
+and year < 2021;
 
 
 -- name: load_wonder_gender
@@ -216,7 +245,8 @@ SELECT
   gender,
   deaths
 FROM wonder_gender
-WHERE year IS NOT NULL;
+WHERE year IS NOT NULL
+and year < 2021;
 
 
 -- name: load_cares_call_volume
@@ -236,6 +266,7 @@ SELECT
   sum(deaths)
 FROM wonder_overview
 WHERE year IS NOT NULL
+and year < 2021
 and county <> 'Statewide'
 group by year;
 
@@ -247,6 +278,7 @@ SELECT
   sum(deaths)
 FROM wonder_substance
 WHERE year IS NOT NULL
+and year < 2021
 and county <> 'Statewide'
 group by year, substance
 order by year, substance;
