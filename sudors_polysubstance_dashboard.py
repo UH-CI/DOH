@@ -29,6 +29,7 @@ from dashboard_utils import (
     wrap_axis_label,
     apply_standard_bar_layout,
     apply_standard_single_series_bar_trace,
+    apply_standard_line_layout,
     apply_standard_non_axis_layout,
     build_summary_count_table,
 )
@@ -91,6 +92,7 @@ sex_opts        = sort_opts(df_raw["sex"])                           if "sex"   
 age_opts        = sort_opts(df_raw["age_cat"])                       if "age_cat"           in df_raw.columns else []
 race_opts       = sort_opts(df_raw["race_ethnicity"])                if "race_ethnicity"    in df_raw.columns else []
 year_opts       = sort_opts(df_raw["year"])                          if "year"              in df_raw.columns else []
+county_opts     = sort_opts(df_raw["county"])                        if "county"            in df_raw.columns else []
 hawaii_residency_opts = sort_opts(df_raw["is_hawaii_resident"])      if "is_hawaii_resident" in df_raw.columns else []
 bystander_present_opts = sort_opts(df_raw["bystander_present"])      if "bystander_present" in df_raw.columns else []
 
@@ -240,6 +242,7 @@ filters_card = make_filters_card(
    title="Filter Data",
    filters=[
        dropdown_filter("Substance", "sudors-cooccurrence-substance-filter", options=opts_list(substance_opts), multi=True, placeholder="All"),
+       dropdown_filter("County", "sudors-cooccurrence-county-filter", options=opts_list(county_opts), multi=True, placeholder="All"),
        dropdown_filter("Homeless", "sudors-cooccurrence-homeless-filter", options=opts_list(homeless_opts), multi=True, placeholder="All"),
        dropdown_filter("Race/Ethnicity", "sudors-cooccurrence-race-filter", options=opts_list(race_opts), multi=True, placeholder="All"),
        dropdown_filter("Sex", "sudors-cooccurrence-sex-filter", options=opts_list(sex_opts), multi=True, placeholder="All"),
@@ -299,6 +302,30 @@ def layout():
                 style={"overflow": "visible"},
             ),
             html.P("Bar chart showing deaths by cooccurring substances.", className="visually-hidden"),
+
+            html.Div(
+                dcc.Loading(
+                    dcc.Graph(
+                        id="sudors-cooccurrence-line-county",
+                        config={"displayModeBar": True, "displaylogo": False},
+                        style={"height": "400px"},
+                    )
+                ),
+                className="mb-4",
+            ),
+            html.P("Line chart showing yearly deaths by county.", className="visually-hidden"),
+
+            html.Div(
+                dcc.Loading(
+                    dcc.Graph(
+                        id="sudors-cooccurrence-line-age",
+                        config={"displayModeBar": True, "displaylogo": False},
+                        style={"height": "400px"},
+                    )
+                ),
+                className="mb-4",
+            ),
+            html.P("Line chart showing yearly deaths by age group.", className="visually-hidden"),
         ],
         xs=12, md=8 # CHANGED from 6 to 8
     )
@@ -322,6 +349,7 @@ def layout():
     # Right column: Remains exactly the same (md=3)
     right_col = make_right_summary_tables_col(
         [
+            ("County", "sudors-cooccurrence-table-county"),
             ("Race/Ethnicity", "sudors-cooccurrence-table-race"),
             ("Sex at Birth", "sudors-cooccurrence-table-sex"),
             ("Homeless", "sudors-cooccurrence-table-homeless"),
@@ -366,6 +394,7 @@ layout = layout()
 @callback(
    # filters
    Output("sudors-cooccurrence-substance-filter", "value"),
+   Output("sudors-cooccurrence-county-filter", "value"),
    Output("sudors-cooccurrence-homeless-filter", "value"),
    Output("sudors-cooccurrence-race-filter", "value"),
    Output("sudors-cooccurrence-sex-filter", "value"),
@@ -379,7 +408,7 @@ layout = layout()
 @cache.memoize(timeout=86400)
 def reset_cooccurrence_filters(_n_clicks):
    # Reset all multi-select dropdowns to their default empty state.
-   return None, None, None, None, None, None, None, None
+   return None, None, None, None, None, None, None, None, None
 
 @callback(
    # kpi card
@@ -387,14 +416,19 @@ def reset_cooccurrence_filters(_n_clicks):
    # graphs
    Output("sudors-cooccurrence-bar", "figure"),
     # tables
+    Output("sudors-cooccurrence-table-county", "children"),
     Output("sudors-cooccurrence-table-race", "children"),
     Output("sudors-cooccurrence-table-sex", "children"),
     Output("sudors-cooccurrence-table-homeless", "children"),
     Output("sudors-cooccurrence-table-year", "children"),
     Output("sudors-cooccurrence-table-age", "children"),
     Output("sudors-cooccurrence-table-hawaii-residency", "children"),
+   # graphs - line charts for county and age
+   Output("sudors-cooccurrence-line-county", "figure"),
+   Output("sudors-cooccurrence-line-age", "figure"),
    # filters
    Input("sudors-cooccurrence-substance-filter", "value"),
+   Input("sudors-cooccurrence-county-filter", "value"),
    Input("sudors-cooccurrence-homeless-filter", "value"),
    Input("sudors-cooccurrence-sex-filter", "value"),
    Input("sudors-cooccurrence-age-filter", "value"),
@@ -404,7 +438,7 @@ def reset_cooccurrence_filters(_n_clicks):
    Input("sudors-cooccurrence-bystander-present-filter", "value"),
 )
 @cache.memoize(timeout=86400)
-def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency, bystander_present):
+def update_dashboard(substance, county, homeless, sex, age, race, year, hawaii_residency, bystander_present):
    """
    This function runs every time the user changes a filter.
    It updates all the discharge visualizations and tables.
@@ -435,6 +469,7 @@ def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency
 
    # Apply non-substance filters first.
    if "homeless" in dff_base.columns:       dff_base = apply_filter(dff_base, "homeless", homeless)
+   if "county" in dff_base.columns:         dff_base = apply_filter(dff_base, "county", county)
    if "sex" in dff_base.columns:            dff_base = apply_filter(dff_base, "sex", sex)
    if "age_cat" in dff_base.columns:        dff_base = apply_filter(dff_base, "age_cat", age)
    if "race_ethnicity" in dff_base.columns: dff_base = apply_filter(dff_base, "race_ethnicity", race)
@@ -463,6 +498,7 @@ def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency
         )
    table_race = summary_table("race_ethnicity", categories=race_opts, filter_selection=race)
    table_sex = summary_table("sex", categories=sex_opts, filter_selection=sex)
+   table_county = summary_table("county", categories=county_opts, filter_selection=county)
    table_homeless = summary_table("homeless", categories=homeless_opts, filter_selection=homeless)
    table_year = summary_table("year", categories=year_opts, filter_selection=year)
    table_age = summary_table("age_cat", categories=age_opts, filter_selection=age)
@@ -491,15 +527,19 @@ def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency
                 xaxis=dict(rangemode="tozero"),
                 title="SUDORS Deaths by Co-occurring Substances",
             )
+           empty_line = px.line()
            return (
                format_count_display(filter_total),
                sud_bar,
+               table_county,
                table_race,
                table_sex,
                table_homeless,
                table_year,
                table_age,
                table_hawaii_residency,
+               empty_line,
+               empty_line,
            )
 
        def ellipsize(text, max_len=25):
@@ -536,16 +576,81 @@ def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency
            title="SUDORS Deaths by Co-occurring Substances",
        )
 
+   # ---------- Line chart: Deaths by County Over Time ----------
+   if {"year", "county"}.issubset(dff.columns):
+       by_year_county = (
+           dff.groupby(["year", "county"])["incident_id"].nunique()
+           .reset_index(name="count")
+           .sort_values(["year", "county"])
+       )
+
+       line_county = px.line(
+           by_year_county,
+           x="year",
+           y="count",
+           color="county",
+           markers=True,
+           labels={"year": "Year", "count": "Number of Deaths", "county": "County"},
+       )
+       by_year_county["display_count"] = by_year_county["count"].apply(format_count_display)
+
+       for trace in line_county.data:
+           county_name = trace.name
+           county_df = by_year_county[by_year_county["county"] == county_name]
+           county_df = county_df.sort_values("year")
+           trace.customdata = county_df[["display_count"]]
+           trace.hovertemplate = "Year: %{x}<br>County: %{fullData.name}<br>Deaths: %{customdata[0]}<extra></extra>"
+
+       apply_standard_line_layout(line_county)
+       line_county.update_layout(title="Yearly Deaths by County")
+   else:
+       line_county = px.line()
+       line_county.update_layout(title="Yearly Deaths by County")
+
+   # ---------- Line chart: Deaths by Age Group Over Time ----------
+   if {"year", "age_cat"}.issubset(dff.columns):
+       by_year_age = (
+           dff.groupby(["year", "age_cat"])["incident_id"].nunique()
+           .reset_index(name="count")
+           .sort_values(["year", "age_cat"])
+       )
+
+       line_age = px.line(
+           by_year_age,
+           x="year",
+           y="count",
+           color="age_cat",
+           markers=True,
+           labels={"year": "Year", "count": "Number of Deaths", "age_cat": "Age Group"},
+       )
+       by_year_age["display_count"] = by_year_age["count"].apply(format_count_display)
+
+       for trace in line_age.data:
+           age_name = trace.name
+           age_df = by_year_age[by_year_age["age_cat"] == age_name]
+           age_df = age_df.sort_values("year")
+           trace.customdata = age_df[["display_count"]]
+           trace.hovertemplate = "Year: %{x}<br>Age Group: %{fullData.name}<br>Deaths: %{customdata[0]}<extra></extra>"
+
+       apply_standard_line_layout(line_age)
+       line_age.update_layout(title="Yearly Deaths by Age Group")
+   else:
+       line_age = px.line()
+       line_age.update_layout(title="Yearly Deaths by Age Group")
+
    # Return all the updated visuals and tables to Dash
    return (
        format_count_display(filter_total),
        sud_bar,
+       table_county,
        table_race,
        table_sex,
        table_homeless,
        table_year,
        table_age,
        table_hawaii_residency,
+       line_county,
+       line_age,
    )
 
 @callback(

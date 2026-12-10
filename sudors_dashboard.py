@@ -82,6 +82,7 @@ sex_opts        = sort_opts(df_raw["sex"])                           if "sex"   
 age_opts        = sort_opts(df_raw["age_cat"])                       if "age_cat"    in df_raw.columns else []
 race_opts       = sort_opts(df_raw["race_ethnicity"])                if "race_ethnicity"       in df_raw.columns else []
 year_opts       = sort_opts(df_raw["year"])                          if "year"       in df_raw.columns else []
+county_opts     = sort_opts(df_raw["county"])                        if "county"     in df_raw.columns else []
 hawaii_residency_opts = sort_opts(df_raw["is_hawaii_resident"])      if "is_hawaii_resident" in df_raw.columns else []
 bystander_present_opts = sort_opts(df_raw["bystander_present"])      if "bystander_present" in df_raw.columns else []
 
@@ -119,6 +120,7 @@ filters_card = make_filters_card(
     title="Filter Data",
     filters=[
         dropdown_filter("Substance", "sudors-substance-filter", options=opts_list(substance_opts), multi=True, placeholder="All"),
+        dropdown_filter("County", "sudors-county-filter", options=opts_list(county_opts), multi=True, placeholder="All"),
         dropdown_filter("Homeless", "sudors-homeless-filter", options=opts_list(homeless_opts), multi=True, placeholder="All"),
         dropdown_filter("Race/Ethnicity", "sudors-race-filter", options=opts_list(race_opts), multi=True, placeholder="All"),
         dropdown_filter("Sex", "sudors-sex-filter", options=opts_list(sex_opts), multi=True, placeholder="All"),
@@ -161,6 +163,12 @@ def layout():
 
             graph_block("sudors-line", "", line_h),
             html.P("Line chart showing deaths by substance over time.", className="visually-hidden"),
+
+            graph_block("sudors-line-county", ""),
+            html.P("Line chart showing yearly deaths by county.", className="visually-hidden"),
+
+            graph_block("sudors-line-age", ""),
+            html.P("Line chart showing yearly deaths by age group.", className="visually-hidden"),
         ],
         xs=12, md=6
     )
@@ -168,6 +176,7 @@ def layout():
     # Right column: summary tables (ordered by shared site-wide utility)
     right_col = make_right_summary_tables_col(
         [
+            ("County", "sudors-table-county"),
             ("Race/Ethnicity", "sudors-table-race"),
             ("Sex at Birth", "sudors-table-sex"),
             ("Homeless", "sudors-table-homeless"),
@@ -217,6 +226,7 @@ def reset_all_filters(_n_clicks):
     # graphs
     Output("sudors-bar", "figure"),
     # tables
+    Output("sudors-table-county", "children"),
     Output("sudors-table-race", "children"),
     Output("sudors-table-sex", "children"),
     Output("sudors-table-homeless", "children"),
@@ -225,8 +235,11 @@ def reset_all_filters(_n_clicks):
     Output("sudors-table-hawaii-residency", "children"),
     # graphs
     Output("sudors-line", "figure"),
+    Output("sudors-line-county", "figure"),
+    Output("sudors-line-age", "figure"),
     # filters
     Input("sudors-substance-filter", "value"),
+    Input("sudors-county-filter", "value"),
     Input("sudors-homeless-filter", "value"),
     Input("sudors-sex-filter", "value"),
     Input("sudors-age-filter", "value"),
@@ -236,7 +249,7 @@ def reset_all_filters(_n_clicks):
     Input("sudors-bystander-present-filter", "value"),
 )
 @cache.memoize(timeout=86400)
-def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency, bystander_present):
+def update_dashboard(substance, county, homeless, sex, age, race, year, hawaii_residency, bystander_present):
     """
     This function runs every time the user changes a filter.
     It updates all the discharge visualizations and tables.
@@ -260,6 +273,7 @@ def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency
 
     # Only apply filters for columns that actually exist.
     if "substance" in dff.columns:      dff = apply_filter(dff, "substance", substance)
+    if "county" in dff.columns:         dff = apply_filter(dff, "county", county)
     if "homeless" in dff.columns:       dff = apply_filter(dff, "homeless", homeless)
     if "sex" in dff.columns:            dff = apply_filter(dff, "sex", sex)
     if "age_cat" in dff.columns:        dff = apply_filter(dff, "age_cat", age)
@@ -341,6 +355,68 @@ def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency
         line_fig = px.line()
         line_fig.update_layout(title="Yearly Deaths by Substance")
 
+    # ---------- Line chart: Deaths by County Over Time ----------
+    if {"year", "county"}.issubset(dff.columns):
+        by_year_county = (
+            dff.groupby(["year", "county"])["incident_id"].nunique()
+            .reset_index(name="count")
+            .sort_values(["year", "county"])
+        )
+
+        line_county = px.line(
+            by_year_county,
+            x="year",
+            y="count",
+            color="county",
+            markers=True,
+            labels={"year": "Year", "count": "Number of Deaths", "county": "County"},
+        )
+        by_year_county["display_count"] = by_year_county["count"].apply(format_count_display)
+
+        for trace in line_county.data:
+            county_name = trace.name
+            county_df = by_year_county[by_year_county["county"] == county_name]
+            county_df = county_df.sort_values("year")
+            trace.customdata = county_df[["display_count"]]
+            trace.hovertemplate = "Year: %{x}<br>County: %{fullData.name}<br>Deaths: %{customdata[0]}<extra></extra>"
+
+        apply_standard_line_layout(line_county)
+        line_county.update_layout(title="Yearly Deaths by County")
+    else:
+        line_county = px.line()
+        line_county.update_layout(title="Yearly Deaths by County")
+
+    # ---------- Line chart: Deaths by Age Group Over Time ----------
+    if {"year", "age_cat"}.issubset(dff.columns):
+        by_year_age = (
+            dff.groupby(["year", "age_cat"])["incident_id"].nunique()
+            .reset_index(name="count")
+            .sort_values(["year", "age_cat"])
+        )
+
+        line_age = px.line(
+            by_year_age,
+            x="year",
+            y="count",
+            color="age_cat",
+            markers=True,
+            labels={"year": "Year", "count": "Number of Deaths", "age_cat": "Age Group"},
+        )
+        by_year_age["display_count"] = by_year_age["count"].apply(format_count_display)
+
+        for trace in line_age.data:
+            age_name = trace.name
+            age_df = by_year_age[by_year_age["age_cat"] == age_name]
+            age_df = age_df.sort_values("year")
+            trace.customdata = age_df[["display_count"]]
+            trace.hovertemplate = "Year: %{x}<br>Age Group: %{fullData.name}<br>Deaths: %{customdata[0]}<extra></extra>"
+
+        apply_standard_line_layout(line_age)
+        line_age.update_layout(title="Yearly Deaths by Age Group")
+    else:
+        line_age = px.line()
+        line_age.update_layout(title="Yearly Deaths by Age Group")
+
     
     # ---------- Helper for the summary tables ----------
     # Use shared build_summary_count_table for summary tables
@@ -358,6 +434,7 @@ def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency
     return (
         format_count_display(filter_total),
         sud_bar,
+        summary_table("county", categories=county_opts, filter_selection=county),
         summary_table("race_ethnicity", categories=race_opts, filter_selection=race),
         summary_table("sex", categories=sex_opts, filter_selection=sex),
         summary_table("homeless", categories=homeless_opts, filter_selection=homeless),
@@ -365,4 +442,6 @@ def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency
         summary_table("age_cat", categories=age_opts, filter_selection=age),
         summary_table("is_hawaii_resident", categories=hawaii_residency_opts, filter_selection=hawaii_residency),
         line_fig,
+        line_county,
+        line_age,
     )
