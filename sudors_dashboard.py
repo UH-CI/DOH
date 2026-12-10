@@ -83,6 +83,7 @@ age_opts        = sort_opts(df_raw["age_cat"])                       if "age_cat
 race_opts       = sort_opts(df_raw["race_ethnicity"])                if "race_ethnicity"       in df_raw.columns else []
 year_opts       = sort_opts(df_raw["year"])                          if "year"       in df_raw.columns else []
 hawaii_residency_opts = sort_opts(df_raw["is_hawaii_resident"])      if "is_hawaii_resident" in df_raw.columns else []
+bystander_present_opts = sort_opts(df_raw["bystander_present"])      if "bystander_present" in df_raw.columns else []
 
 # ----------------------------
 # UI Components
@@ -124,6 +125,7 @@ filters_card = make_filters_card(
         dropdown_filter("Age Group", "sudors-age-filter", options=opts_list(age_opts), multi=True, placeholder="All"),
         dropdown_filter("Calendar Year", "sudors-year-filter", options=opts_list(year_opts), multi=True, placeholder="All"),
         dropdown_filter("Hawaii Resident", "sudors-hawaii-residency-filter", options=opts_list(hawaii_residency_opts), multi=True, placeholder="All"),
+        dropdown_filter("Bystander Present", "sudors-bystander-present-filter", options=opts_list(bystander_present_opts), multi=True, placeholder="All"),
     ],
 )
 
@@ -231,9 +233,10 @@ def reset_all_filters(_n_clicks):
     Input("sudors-race-filter", "value"),
     Input("sudors-year-filter", "value"),
     Input("sudors-hawaii-residency-filter", "value"),
+    Input("sudors-bystander-present-filter", "value"),
 )
 @cache.memoize(timeout=86400)
-def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency):
+def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency, bystander_present):
     """
     This function runs every time the user changes a filter.
     It updates all the discharge visualizations and tables.
@@ -263,6 +266,7 @@ def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency
     if "race_ethnicity" in dff.columns: dff = apply_filter(dff, "race_ethnicity", race)
     if "year" in dff.columns:           dff = apply_year_filter(dff, "year", year)
     if "is_hawaii_resident" in dff.columns: dff = apply_filter(dff, "is_hawaii_resident", hawaii_residency)
+    if "bystander_present" in dff.columns: dff = apply_filter(dff, "bystander_present", bystander_present)
 
     # Count unique discharges (each record_id represents one discharge).
     # Used to update the total on the KPI card when user selects the filter

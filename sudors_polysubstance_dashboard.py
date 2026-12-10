@@ -92,6 +92,7 @@ age_opts        = sort_opts(df_raw["age_cat"])                       if "age_cat
 race_opts       = sort_opts(df_raw["race_ethnicity"])                if "race_ethnicity"    in df_raw.columns else []
 year_opts       = sort_opts(df_raw["year"])                          if "year"              in df_raw.columns else []
 hawaii_residency_opts = sort_opts(df_raw["is_hawaii_resident"])      if "is_hawaii_resident" in df_raw.columns else []
+bystander_present_opts = sort_opts(df_raw["bystander_present"])      if "bystander_present" in df_raw.columns else []
 
 
 # ----------------------------
@@ -245,6 +246,7 @@ filters_card = make_filters_card(
        dropdown_filter("Age Group", "sudors-cooccurrence-age-filter", options=opts_list(age_opts), multi=True, placeholder="All"),
        dropdown_filter("Calendar Year", "sudors-cooccurrence-year-filter", options=opts_list(year_opts), multi=True, placeholder="All"),
        dropdown_filter("Hawaii Resident", "sudors-cooccurrence-hawaii-residency-filter", options=opts_list(hawaii_residency_opts), multi=True, placeholder="All"),
+       dropdown_filter("Bystander Present", "sudors-cooccurrence-bystander-present-filter", options=opts_list(bystander_present_opts), multi=True, placeholder="All"),
    ],
 )
 
@@ -370,13 +372,14 @@ layout = layout()
    Output("sudors-cooccurrence-age-filter", "value"),
    Output("sudors-cooccurrence-year-filter", "value"),
    Output("sudors-cooccurrence-hawaii-residency-filter", "value"),
+   Output("sudors-cooccurrence-bystander-present-filter", "value"),
    Input("sudors-cooccurrence-reset-filters-btn", "n_clicks"),
    prevent_initial_call=True,
 )
 @cache.memoize(timeout=86400)
 def reset_cooccurrence_filters(_n_clicks):
    # Reset all multi-select dropdowns to their default empty state.
-   return None, None, None, None, None, None, None
+   return None, None, None, None, None, None, None, None
 
 @callback(
    # kpi card
@@ -398,9 +401,10 @@ def reset_cooccurrence_filters(_n_clicks):
    Input("sudors-cooccurrence-race-filter", "value"),
    Input("sudors-cooccurrence-year-filter", "value"),
    Input("sudors-cooccurrence-hawaii-residency-filter", "value"),
+   Input("sudors-cooccurrence-bystander-present-filter", "value"),
 )
 @cache.memoize(timeout=86400)
-def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency):
+def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency, bystander_present):
    """
    This function runs every time the user changes a filter.
    It updates all the discharge visualizations and tables.
@@ -436,6 +440,7 @@ def update_dashboard(substance, homeless, sex, age, race, year, hawaii_residency
    if "race_ethnicity" in dff_base.columns: dff_base = apply_filter(dff_base, "race_ethnicity", race)
    if "year" in dff_base.columns:           dff_base = apply_year_filter(dff_base, "year", year)
    if "is_hawaii_resident" in dff_base.columns: dff_base = apply_filter(dff_base, "is_hawaii_resident", hawaii_residency)
+   if "bystander_present" in dff_base.columns: dff_base = apply_filter(dff_base, "bystander_present", bystander_present)
 
    dff = dff_base.copy()
    if selected_values and {"incident_id", "substance"}.issubset(dff_base.columns):

@@ -159,6 +159,8 @@ SELECT distinct
   m.sex, 
   m.age_cat, 
   m.race_ethnicity,
+  m.bystander_present,
+  m.county,
   m.is_hawaii_resident,
   m.year
 FROM adad_sudors_diagnosis as dx
@@ -185,6 +187,8 @@ SELECT
   de.sex,
   de.age_cat,
   de.race_ethnicity,
+  de.bystander_present,
+  de.county,
   de.is_hawaii_resident,
   CAST(de.year AS INTEGER) AS year
 FROM dx
