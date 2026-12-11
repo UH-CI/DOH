@@ -604,10 +604,18 @@ def update_dashboard(substance, year, county, age, sex, race, residency):
                     values="count",
                     labels={"count": "Records", "Primary": "Primary Substance", "Also Found": "Co-occurring Substance"},
                 )
+                unique_by_substance = (
+                    df.groupby("substance")["record_id"].nunique().to_dict()
+                )
                 trace = sunburst_fig.data[0]
                 hover_counts = [
-                    [format_sunburst_count(val, suppress=(parent != ""))]
-                    for parent, val in zip(trace.parents, trace.values)
+                    [
+                        format_sunburst_count(
+                            unique_by_substance.get(label, val) if parent == "" else val,
+                            suppress=(parent != ""),
+                        )
+                    ]
+                    for label, parent, val in zip(trace.labels, trace.parents, trace.values)
                 ]
                 sunburst_fig.update_traces(
                     customdata=hover_counts,
