@@ -478,49 +478,11 @@ def update_dashboard(substance, year, county, age, sex, race, residency):
         apply_standard_line_layout(county_line, title="Yearly DOSE Discharges by County")
     
     # Sunburst
-# Sunburst
-    allowed_outer_by_inner = {
-        "Any Opioid Overdose": {
-            "Methamphetamine Overdose",
-            "Cocaine Overdose",
-            "Benzodiazepines Overdose",
-        },
-        "Any Stimulant Overdose": {
-            "Heroin Overdose",
-            "Fentanyl Overdose",
-            "Benzodiazepines Overdose",
-        },
-        "Methamphetamine Overdose": {
-            "Heroin Overdose",
-            "Cocaine Overdose",
-            "Fentanyl Overdose",
-            "Benzodiazepines Overdose",
-        },
-        "Heroin Overdose": {
-            "Methamphetamine Overdose",
-            "Cocaine Overdose",
-            "Fentanyl Overdose",
-            "Benzodiazepines Overdose",
-        },
-        "Cocaine Overdose": {
-            "Methamphetamine Overdose",
-            "Heroin Overdose",
-            "Fentanyl Overdose",
-            "Benzodiazepines Overdose",
-        },
-        "Fentanyl Overdose": {
-            "Methamphetamine Overdose",
-            "Heroin Overdose",
-            "Cocaine Overdose",
-            "Benzodiazepines Overdose",
-        },
-        "Benzodiazepines Overdose": {
-            "Methamphetamine Overdose",
-            "Heroin Overdose",
-            "Cocaine Overdose",
-            "Fentanyl Overdose",
-        },
+    aggregate_children = {
+        "Any Opioid Overdose": {"Fentanyl Overdose", "Heroin Overdose"},
+        "Any Stimulant Overdose": {"Methamphetamine Overdose", "Cocaine Overdose"},
     }
+    aggregate_substances = set(aggregate_children.keys())
 
     def format_sunburst_count(val: int, suppress: bool = True) -> str:
         count = int(val)
@@ -539,13 +501,9 @@ def update_dashboard(substance, year, county, age, sex, race, residency):
         selected_label_wrapped = wrap_axis_label(selected_label, max_len=28)
         selected_set = set(selected_values)
 
-        # Intersect allowed outer-ring items across all selected substances
-        allowed_sets = [
-            allowed_outer_by_inner[s]
-            for s in selected_set
-            if s in allowed_outer_by_inner
-        ]
-        allowed_outer = (set.intersection(*allowed_sets) - selected_set) if allowed_sets else set()
+        excluded_outer = set(selected_set) | aggregate_substances
+        for selected in selected_set:
+            excluded_outer |= aggregate_children.get(selected, set())
 
         cohort_records = df.drop_duplicates(subset=["record_id", "substance"])
         outer_counts = (
@@ -553,7 +511,7 @@ def update_dashboard(substance, year, county, age, sex, race, residency):
             .nunique()
             .sort_values(ascending=False)
         )
-        outer_counts = outer_counts[outer_counts.index.astype(str).isin(allowed_outer)]
+        outer_counts = outer_counts[~outer_counts.index.astype(str).isin(excluded_outer)]
 
         if outer_counts.empty:
             sunburst_fig = go.Figure().add_annotation(
@@ -620,12 +578,14 @@ def update_dashboard(substance, year, county, age, sex, race, residency):
                 .reset_index(name="count")
             )
 
-            agg = agg[
-                agg.apply(
-                    lambda row: str(row["Also Found"]) in allowed_outer_by_inner.get(str(row["Primary"]), set()),
-                    axis=1,
-                )
-            ]
+            def should_exclude_outer(row):
+                primary = str(row["Primary"])
+                also_found = str(row["Also Found"])
+                if also_found in aggregate_substances:
+                    return True
+                return also_found in aggregate_children.get(primary, set())
+
+            agg = agg[~agg.apply(should_exclude_outer, axis=1)]
 
             if agg.empty:
                 sunburst_fig = go.Figure().add_annotation(
