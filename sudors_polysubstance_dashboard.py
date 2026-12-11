@@ -705,15 +705,34 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
         return empty_fig, empty_fig
     
     # --- Bar Chart ---
+    aggregate_children = {
+        "All Opioids": {"Fentanyl", "Heroin", "Prescription Opioids", "Other Opioids"},
+        "All Stimulants": {"Methamphetamine", "Cocaine", "Other Stimulants"},
+    }
+    aggregate_substances = set(aggregate_children.keys())
+    substance_parents = {
+        child: parent
+        for parent, children in aggregate_children.items()
+        for child in children
+    }
+
     if selected_values:
         selected_set = {str(v) for v in selected_values}
+        excluded_bar = set(selected_set)
+        for selected in selected_set:
+            # If an aggregate is selected, omit its member substances
+            excluded_bar |= aggregate_children.get(selected, set())
+            # If a member substance is selected, omit its parent aggregate
+            if selected in substance_parents:
+                excluded_bar.add(substance_parents[selected])
+
         total_records = dff["incident_id"].nunique()
         co_data = (
             dff.groupby("substance")["incident_id"]
             .nunique()
             .reset_index(name="Count")
         )
-        co_data = co_data[~co_data["substance"].astype(str).isin(selected_set)]
+        co_data = co_data[~co_data["substance"].astype(str).isin(excluded_bar)]
 
         if co_data.empty:
             bar_fig = go.Figure().add_annotation(
@@ -774,7 +793,8 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
             apply_standard_bar_layout(bar_fig, title="SUDORS Co-occurrence with Selected Substance")
 
     else:
-        co_data = build_cooccurrence_data(dff)
+        dff_no_agg = dff[~dff["substance"].astype(str).isin(aggregate_substances)]
+        co_data = build_cooccurrence_data(dff_no_agg)
         if co_data.empty:
             bar_fig = go.Figure().add_annotation(text="No co-occurrence data", showarrow=False)
         else:
@@ -815,12 +835,6 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
             apply_standard_bar_layout(bar_fig, title="SUDORS Co-occurrence with Selected Substance")
 
     # --- Sunburst Chart ---
-    aggregate_children = {
-        "All Opioids": {"Fentanyl", "Heroin", "Prescription Opioids", "Other Opioids"},
-        "All Stimulants": {"Methamphetamine", "Cocaine", "Other Stimulants"},
-    }
-    aggregate_substances = set(aggregate_children.keys())
-
     def format_sunburst_count(val: int, suppress: bool = True) -> str:
         count = int(val)
         if suppress and count < 10:
