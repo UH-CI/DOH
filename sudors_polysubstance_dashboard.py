@@ -929,10 +929,18 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
                     path=["Primary", "Also Found"],
                     values="Count",
                 )
+                unique_by_substance = (
+                    dff.groupby("substance")["incident_id"].nunique().to_dict()
+                )
                 trace = sun_fig.data[0]
                 hover_counts = [
-                    [format_sunburst_count(val, suppress=(parent != ""))]
-                    for parent, val in zip(trace.parents, trace.values)
+                    [
+                        format_sunburst_count(
+                            unique_by_substance.get(label, val) if parent == "" else val,
+                            suppress=(parent != ""),
+                        )
+                    ]
+                    for label, parent, val in zip(trace.labels, trace.parents, trace.values)
                 ]
                 sun_fig.update_traces(
                     customdata=hover_counts,
