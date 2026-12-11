@@ -483,6 +483,11 @@ def update_dashboard(substance, year, county, age, sex, race, residency):
         "Any Stimulant Overdose": {"Methamphetamine Overdose", "Cocaine Overdose"},
     }
     aggregate_substances = set(aggregate_children.keys())
+    substance_parents = {
+        child: parent
+        for parent, children in aggregate_children.items()
+        for child in children
+    }
 
     def format_sunburst_count(val: int, suppress: bool = True) -> str:
         count = int(val)
@@ -612,23 +617,35 @@ def update_dashboard(substance, year, county, age, sex, race, residency):
                 sunburst_fig.update_layout(uniformtext_minsize=8, uniformtext_mode="show")
     
 
-# Co-occurrence bar chart
+    # Co-occurrence bar chart
+    def should_exclude_cooccur_bar_row(row):
+        primary = str(row["Primary"])
+        also_found = str(row["Also Found"])
+        if also_found in aggregate_children.get(primary, set()):
+            return True
+        if also_found == substance_parents.get(primary):
+            return True
+        return False
+
     if has_substance_filter and len(substance) == 1:
         # Show detailed co-occurrence for single selected substance
         cooccur_data = build_cooccurrence_data(df)
         selected_substance = substance[0]
-        
-        if not cooccur_data.empty and 'Primary' in cooccur_data.columns:
-            cooccur_filtered = cooccur_data[cooccur_data['Primary'] == selected_substance].copy()
+
+        if not cooccur_data.empty and "Primary" in cooccur_data.columns:
+            cooccur_filtered = cooccur_data[cooccur_data["Primary"] == selected_substance].copy()
+            cooccur_filtered = cooccur_filtered[
+                ~cooccur_filtered.apply(should_exclude_cooccur_bar_row, axis=1)
+            ]
         else:
             cooccur_filtered = pd.DataFrame()
-        
+
         print(f"[update_dashboard] cooccur_filtered rows={len(cooccur_filtered)} for substance={selected_substance}")
 
         if not cooccur_filtered.empty:
             cooccur_filtered = cooccur_filtered.sort_values("Percentage", ascending=True)
             cooccur_filtered["display_pct"] = cooccur_filtered["Percentage"].apply(lambda x: f"{x:.1f}%")
-            
+
             cooccur_bar = px.bar(
                 cooccur_filtered,
                 x="Also Found",
@@ -641,16 +658,19 @@ def update_dashboard(substance, year, county, age, sex, race, residency):
         else:
             cooccur_bar = px.bar()
             apply_standard_bar_layout(cooccur_bar, title=f"Co-occurrence by Selected Substance ({selected_substance})")
-            
+
     elif has_substance_filter:
         # Multiple substances selected - show grouped bar
         cooccur_data = build_cooccurrence_data(df)
-        
-        if not cooccur_data.empty and 'Primary' in cooccur_data.columns:
-            cooccur_filtered = cooccur_data[cooccur_data['Primary'].isin(substance)].copy()
+
+        if not cooccur_data.empty and "Primary" in cooccur_data.columns:
+            cooccur_filtered = cooccur_data[cooccur_data["Primary"].isin(substance)].copy()
+            cooccur_filtered = cooccur_filtered[
+                ~cooccur_filtered.apply(should_exclude_cooccur_bar_row, axis=1)
+            ]
         else:
             cooccur_filtered = pd.DataFrame()
-        
+
         if not cooccur_filtered.empty:
             cooccur_bar = px.bar(
                 cooccur_filtered,
@@ -664,14 +684,15 @@ def update_dashboard(substance, year, county, age, sex, race, residency):
         else:
             cooccur_bar = px.bar()
             apply_standard_bar_layout(cooccur_bar, title="Co-occurrence by Selected Substance")
-            
+
     else:
-        # No substance filter - show grouped bar for ALL substances
-        cooccur_data = build_cooccurrence_data(df)
-        
-        if not cooccur_data.empty and 'Primary' in cooccur_data.columns:
+        # No substance filter - omit aggregate categories and show grouped bar
+        df_no_agg = df[~df["substance"].astype(str).isin(aggregate_substances)]
+        cooccur_data = build_cooccurrence_data(df_no_agg)
+
+        if not cooccur_data.empty and "Primary" in cooccur_data.columns:
             cooccur_bar = px.bar(
-                cooccur_data, # Use the full, unfiltered dataframe here
+                cooccur_data,
                 x="Also Found",
                 y="Percentage",
                 color="Primary",
