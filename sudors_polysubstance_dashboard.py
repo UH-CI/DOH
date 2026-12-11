@@ -814,12 +814,19 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
             bar_fig.update_layout(legend=dict(orientation="v", x=1.02, y=1, xanchor="left", yanchor="top"))
             apply_standard_bar_layout(bar_fig, title="SUDORS Co-occurrence with Selected Substance")
 
+    # --- Sunburst Chart ---
     aggregate_children = {
         "All Opioids": {"Fentanyl", "Heroin", "Prescription Opioids", "Other Opioids"},
         "All Stimulants": {"Methamphetamine", "Cocaine", "Other Stimulants"},
     }
-    aggregate_substances = set(aggregate_children.keys())    
-    # --- Sunburst Chart ---
+    aggregate_substances = set(aggregate_children.keys())
+
+    def format_sunburst_count(val: int, suppress: bool = True) -> str:
+        count = int(val)
+        if suppress and count < 10:
+            return "<10*"
+        return f"{count:,}"
+
     if selected_values:
         selected_label = selected_values[0] if len(selected_values) == 1 else format_display_list(selected_values)
         selected_label_wrapped = wrap_axis_label(selected_label, max_len=28)
@@ -841,11 +848,12 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
             sun_fig = go.Figure().add_annotation(text="No co-occurrence data available", showarrow=False)
         else:
             root_value = float(outer_counts.sum())
+            root_unique = int(dff["incident_id"].nunique())
             ids = ["root"]
             labels = [selected_label_wrapped]
             parents = [""]
             values = [root_value]
-            customdata = [[int(dff["incident_id"].nunique()), selected_label, selected_label]]
+            customdata = [[format_sunburst_count(root_unique, suppress=False), selected_label, selected_label]]
 
             min_label_share = 0.04
 
@@ -863,7 +871,7 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
                 labels.append(wrap_axis_label(label_text, max_len=20))
                 parents.append("root")
                 values.append(scaled_value)
-                customdata.append([int(raw_count), selected_label, str(sub_name)])
+                customdata.append([format_sunburst_count(raw_count, suppress=True), selected_label, str(sub_name)])
 
             sun_fig = go.Figure(go.Sunburst(
                 ids=ids,
@@ -875,7 +883,7 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
                 insidetextorientation="horizontal",
                 hovertemplate=(
                     "<b>%{customdata[2]}</b><br>"
-                    "Raw Count: %{customdata[0]:,}<br>"
+                    "Raw Count: %{customdata[0]}<br>"
                     "Cohort: %{customdata[1]}<extra></extra>"
                 ),
             ))
@@ -906,6 +914,15 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
                     sunburst_counts,
                     path=["Primary", "Also Found"],
                     values="Count",
+                )
+                trace = sun_fig.data[0]
+                hover_counts = [
+                    [format_sunburst_count(val, suppress=(parent != ""))]
+                    for parent, val in zip(trace.parents, trace.values)
+                ]
+                sun_fig.update_traces(
+                    customdata=hover_counts,
+                    hovertemplate="<b>%{label}</b><br>Count: %{customdata[0]}<extra></extra>",
                 )
                 apply_standard_non_axis_layout(sun_fig, title="SUDORS Substance Co-occurrence")
                 sun_fig.update_layout(uniformtext_minsize=8, uniformtext_mode="show")
