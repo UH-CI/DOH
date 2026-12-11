@@ -478,29 +478,178 @@ def update_dashboard(substance, year, county, age, sex, race, residency):
         apply_standard_line_layout(county_line, title="Yearly DOSE Discharges by County")
     
     # Sunburst
-    sunburst_data = build_sunburst_cooccurrence_data(df)
-    if not sunburst_data.empty:
-        agg = sunburst_data.groupby(["Primary", "Also Found"])["record_id"].nunique().reset_index(name="count")
-        
-        sunburst_fig = px.sunburst(
-            agg,
-            path=["Primary", "Also Found"],
-            values="count",
-            labels={"count": "Records", "Primary": "Primary Substance", "Also Found": "Co-occurring Substance"},
+# Sunburst
+    allowed_outer_by_inner = {
+        "Any Opioid Overdose": {
+            "Methamphetamine Overdose",
+            "Cocaine Overdose",
+            "Benzodiazepines Overdose",
+        },
+        "Any Stimulant Overdose": {
+            "Heroin Overdose",
+            "Fentanyl Overdose",
+            "Benzodiazepines Overdose",
+        },
+        "Methamphetamine Overdose": {
+            "Heroin Overdose",
+            "Cocaine Overdose",
+            "Fentanyl Overdose",
+            "Benzodiazepines Overdose",
+        },
+        "Heroin Overdose": {
+            "Methamphetamine Overdose",
+            "Cocaine Overdose",
+            "Fentanyl Overdose",
+            "Benzodiazepines Overdose",
+        },
+        "Cocaine Overdose": {
+            "Methamphetamine Overdose",
+            "Heroin Overdose",
+            "Fentanyl Overdose",
+            "Benzodiazepines Overdose",
+        },
+        "Fentanyl Overdose": {
+            "Methamphetamine Overdose",
+            "Heroin Overdose",
+            "Cocaine Overdose",
+            "Benzodiazepines Overdose",
+        },
+        "Benzodiazepines Overdose": {
+            "Methamphetamine Overdose",
+            "Heroin Overdose",
+            "Cocaine Overdose",
+            "Fentanyl Overdose",
+        },
+    }
+
+    def format_sunburst_count(val: int, suppress: bool = True) -> str:
+        count = int(val)
+        if suppress and count < 10:
+            return "<10*"
+        return f"{count:,}"
+
+    selected_values = (
+        [str(v).strip() for v in substance if str(v).strip()]
+        if isinstance(substance, (list, tuple, set))
+        else ([str(substance).strip()] if substance else [])
+    )
+
+    if selected_values:
+        selected_label = selected_values[0] if len(selected_values) == 1 else format_display_list(selected_values)
+        selected_label_wrapped = wrap_axis_label(selected_label, max_len=28)
+        selected_set = set(selected_values)
+
+        # Intersect allowed outer-ring items across all selected substances
+        allowed_sets = [
+            allowed_outer_by_inner[s]
+            for s in selected_set
+            if s in allowed_outer_by_inner
+        ]
+        allowed_outer = (set.intersection(*allowed_sets) - selected_set) if allowed_sets else set()
+
+        cohort_records = df.drop_duplicates(subset=["record_id", "substance"])
+        outer_counts = (
+            cohort_records.groupby("substance")["record_id"]
+            .nunique()
+            .sort_values(ascending=False)
         )
-        sunburst_fig.update_traces(
-            hovertemplate="<b>%{label}</b><br>Records: %{value:,}<extra></extra>"
-        )
-        apply_standard_non_axis_layout(
-            sunburst_fig,
-            title=(
-                "Substance Co-occurrence Sunburst"
-                + (f" (co-occurring with {format_display_list(substance)})" if has_substance_filter else "")
-            ),
-        )
+        outer_counts = outer_counts[outer_counts.index.astype(str).isin(allowed_outer)]
+
+        if outer_counts.empty:
+            sunburst_fig = go.Figure().add_annotation(
+                text="No co-occurrence data available", showarrow=False
+            )
+            apply_standard_non_axis_layout(sunburst_fig, title="Substance Co-occurrence Sunburst")
+        else:
+            root_value = float(outer_counts.sum())
+            root_unique = int(df["record_id"].nunique())
+            ids = ["root"]
+            labels = [selected_label_wrapped]
+            parents = [""]
+            values = [root_value]
+            customdata = [[format_sunburst_count(root_unique, suppress=False), selected_label, selected_label]]
+
+            min_label_share = 0.04
+
+            def compact_label(value: str, max_chars: int = 12) -> str:
+                text = str(value).strip()
+                if len(text) <= max_chars:
+                    return text
+                return text[: max_chars - 3].rstrip() + "..."
+
+            for sub_name, raw_count in outer_counts.items():
+                ids.append(f"sub::{sub_name}")
+                scaled_value = float(raw_count)
+                show_label = (scaled_value / root_value) >= min_label_share if root_value else False
+                label_text = sub_name if show_label else compact_label(sub_name)
+                labels.append(wrap_axis_label(label_text, max_len=20))
+                parents.append("root")
+                values.append(scaled_value)
+                customdata.append([format_sunburst_count(raw_count, suppress=True), selected_label, str(sub_name)])
+
+            sunburst_fig = go.Figure(go.Sunburst(
+                ids=ids,
+                labels=labels,
+                parents=parents,
+                values=values,
+                customdata=customdata,
+                branchvalues="total",
+                insidetextorientation="horizontal",
+                hovertemplate=(
+                    "<b>%{customdata[2]}</b><br>"
+                    "Records: %{customdata[0]}<br>"
+                    "Cohort: %{customdata[1]}<extra></extra>"
+                ),
+            ))
+            apply_standard_non_axis_layout(
+                sunburst_fig,
+                title=f"Substance Co-occurrence Sunburst (co-occurring with {format_display_list(selected_values)})",
+            )
+            sunburst_fig.update_layout(uniformtext_minsize=8, uniformtext_mode="show")
     else:
-        sunburst_fig = go.Figure()
-        apply_standard_non_axis_layout(sunburst_fig, title="Substance Co-occurrence Sunburst")
+        sunburst_data = build_sunburst_cooccurrence_data(df)
+        if sunburst_data.empty:
+            sunburst_fig = go.Figure().add_annotation(
+                text="No co-occurrence data available", showarrow=False
+            )
+            apply_standard_non_axis_layout(sunburst_fig, title="Substance Co-occurrence Sunburst")
+        else:
+            agg = (
+                sunburst_data.groupby(["Primary", "Also Found"])["record_id"]
+                .nunique()
+                .reset_index(name="count")
+            )
+
+            agg = agg[
+                agg.apply(
+                    lambda row: str(row["Also Found"]) in allowed_outer_by_inner.get(str(row["Primary"]), set()),
+                    axis=1,
+                )
+            ]
+
+            if agg.empty:
+                sunburst_fig = go.Figure().add_annotation(
+                    text="No co-occurrence data available", showarrow=False
+                )
+                apply_standard_non_axis_layout(sunburst_fig, title="Substance Co-occurrence Sunburst")
+            else:
+                sunburst_fig = px.sunburst(
+                    agg,
+                    path=["Primary", "Also Found"],
+                    values="count",
+                    labels={"count": "Records", "Primary": "Primary Substance", "Also Found": "Co-occurring Substance"},
+                )
+                trace = sunburst_fig.data[0]
+                hover_counts = [
+                    [format_sunburst_count(val, suppress=(parent != ""))]
+                    for parent, val in zip(trace.parents, trace.values)
+                ]
+                sunburst_fig.update_traces(
+                    customdata=hover_counts,
+                    hovertemplate="<b>%{label}</b><br>Records: %{customdata[0]}<extra></extra>",
+                )
+                apply_standard_non_axis_layout(sunburst_fig, title="Substance Co-occurrence Sunburst")
+                sunburst_fig.update_layout(uniformtext_minsize=8, uniformtext_mode="show")
     
 
 # Co-occurrence bar chart
