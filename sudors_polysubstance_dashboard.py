@@ -813,12 +813,21 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
             )
             bar_fig.update_layout(legend=dict(orientation="v", x=1.02, y=1, xanchor="left", yanchor="top"))
             apply_standard_bar_layout(bar_fig, title="SUDORS Co-occurrence with Selected Substance")
-        
+
+    aggregate_children = {
+        "All Opioids": {"Fentanyl", "Heroin", "Prescription Opioids", "Other Opioids"},
+        "All Stimulants": {"Methamphetamine", "Cocaine", "Other Stimulants"},
+    }
+    aggregate_substances = set(aggregate_children.keys())    
     # --- Sunburst Chart ---
     if selected_values:
         selected_label = selected_values[0] if len(selected_values) == 1 else format_display_list(selected_values)
         selected_label_wrapped = wrap_axis_label(selected_label, max_len=28)
         selected_set = {str(v) for v in selected_values}
+
+        excluded_outer = set(selected_set) | aggregate_substances
+        for selected in selected_set:
+            excluded_outer |= aggregate_children.get(selected, set())
 
         cohort_records = dff.drop_duplicates(subset=["incident_id", "substance"])
         outer_counts = (
@@ -826,27 +835,7 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
             .nunique()
             .sort_values(ascending=False)
         )
-        outer_counts = outer_counts[~outer_counts.index.astype(str).isin(selected_set)]
-        
-        # Define parent-child relationships to prevent double-counting
-        # Some substances are subcategories of broader categories
-        substance_parents = {
-            "Fentanyl": "All Opioids",
-            "Heroin": "All Opioids",
-            "Prescription Opioids": "All Opioids",
-            "Methamphetamine": "All Stimulants",
-            "Cocaine": "All Stimulants",
-        }
-        
-        # For each selected substance, if it has a parent category, remove that parent from outer ring
-        # This prevents double-counting (e.g., if Fentanyl is selected, don't show "All Opioids" in outer ring)
-        parents_to_remove = set()
-        for selected in selected_set:
-            if selected in substance_parents:
-                parents_to_remove.add(substance_parents[selected])
-        
-        if parents_to_remove:
-            outer_counts = outer_counts[~outer_counts.index.isin(parents_to_remove)]
+        outer_counts = outer_counts[~outer_counts.index.astype(str).isin(excluded_outer)]
 
         if outer_counts.empty:
             sun_fig = go.Figure().add_annotation(text="No co-occurrence data available", showarrow=False)
@@ -897,34 +886,28 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
         if sunburst_data.empty:
             sun_fig = go.Figure().add_annotation(text="No co-occurrence data available", showarrow=False)
         else:
-            sunburst_counts = sunburst_data.value_counts().reset_index(name='Count')
-            
-            # Define parent-child relationships to prevent double-counting
-            substance_parents = {
-                "Fentanyl": "All Opioids",
-                "Heroin": "All Opioids",
-                "Prescription Opioids": "All Opioids",
-                "Methamphetamine": "All Stimulants",
-                "Cocaine": "All Stimulants",
-            }
-            
-            # Filter out rows where "Also Found" is the parent of "Primary"
-            def is_parent_relationship(row):
-                primary = row["Primary"]
-                also_found = row["Also Found"]
-                return also_found == substance_parents.get(primary)
-            
-            sunburst_counts = sunburst_counts[~sunburst_counts.apply(is_parent_relationship, axis=1)]
+            sunburst_counts = sunburst_data.value_counts().reset_index(name="Count")
 
-            # Use px.sunburst for the no-selection case
-            # Note: Values here represent co-occurrence counts, not unique incidents
-            # This is semantically correct because substances overlap (co-occur)
-            sun_fig = px.sunburst(
-                sunburst_counts,
-                path=["Primary", "Also Found"],
-                values="Count",
-            )
-            apply_standard_non_axis_layout(sun_fig, title="SUDORS Substance Co-occurrence")
-            sun_fig.update_layout(uniformtext_minsize=8, uniformtext_mode="show")
+            def should_exclude_outer(row):
+                primary = str(row["Primary"])
+                also_found = str(row["Also Found"])
+                if also_found in aggregate_substances:
+                    return True
+                return also_found in aggregate_children.get(primary, set())
+
+            sunburst_counts = sunburst_counts[
+                ~sunburst_counts.apply(should_exclude_outer, axis=1)
+            ]
+
+            if sunburst_counts.empty:
+                sun_fig = go.Figure().add_annotation(text="No co-occurrence data available", showarrow=False)
+            else:
+                sun_fig = px.sunburst(
+                    sunburst_counts,
+                    path=["Primary", "Also Found"],
+                    values="Count",
+                )
+                apply_standard_non_axis_layout(sun_fig, title="SUDORS Substance Co-occurrence")
+                sun_fig.update_layout(uniformtext_minsize=8, uniformtext_mode="show")
 
     return bar_fig, sun_fig
