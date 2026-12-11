@@ -772,7 +772,7 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
                 x="Plot_Percentage",
                 y="Also Found",
                 orientation="h",
-                labels={"Plot_Percentage": "Co-occurrence", "Also Found": "Co-occurring Substances"},
+                labels={"Plot_Percentage": "Co-occurrence %", "Also Found": "Co-occurring Substances"},
                 text="label",
                 custom_data=["Count_formatted", "Total_formatted", "Cooccurrence_line"],
             )
@@ -790,7 +790,7 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
                 categoryorder="array",
                 categoryarray=co_data["Also Found"].tolist()[::-1],
             )
-            apply_standard_bar_layout(bar_fig, title="SUDORS Co-occurrence with Selected Substance")
+            apply_standard_bar_layout(bar_fig, title="SUDORS Co-occurrence Rate with Selected Substance")
 
     else:
         dff_no_agg = dff[~dff["substance"].astype(str).isin(aggregate_substances)]
@@ -819,7 +819,7 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
                 y='Plot_Percentage',
                 color='Also Found',
                 barmode='group',
-                labels={'Plot_Percentage': 'Co-occurrence', 'Primary': 'Primary Substance'},
+                labels={'Plot_Percentage': 'Co-occurrence %', 'Primary': 'Primary Substance'},
                 text=co_data['Percentage_display'],
                 custom_data=['Count_formatted', 'Total_formatted', 'Cooccurrence_line', 'Also Found']
             )
@@ -832,7 +832,7 @@ def update_alternative_charts(substance, homeless, sex, age, race, year):
                             'Total: %{customdata[1]}<extra></extra>',
             )
             bar_fig.update_layout(legend=dict(orientation="v", x=1.02, y=1, xanchor="left", yanchor="top"))
-            apply_standard_bar_layout(bar_fig, title="SUDORS Co-occurrence with Selected Substance")
+            apply_standard_bar_layout(bar_fig, title="SUDORS Co-occurrence Rate with Selected Substance")
 
     # --- Sunburst Chart ---
     def format_sunburst_count(val: int, suppress: bool = True) -> str:
