@@ -441,34 +441,6 @@ def layout_for(is_mobile: bool = False):
         ], className="g-3"),
 
         
-        # Visualization 1: Heatmap
-        dbc.Row([
-            dbc.Col([
-                panel(
-                    dcc.Loading(
-                        html.Div(
-                            dcc.Graph(
-                                id="polysubstance-cooccurrence-heatmap",
-                                config={"displayModeBar": True, "displaylogo": False},
-                                style={
-                                    # Fixed height for both mobile and desktop
-                                    "height": "600px",
-                                    "minWidth": "1500px"
-                                }
-                            ),
-                            style={
-                                # handles horizontal scrolling on smaller screen sizes (mobile)
-                                "overflowX": "auto",
-                            },
-                            className="graph-inner" if is_mobile else ""
-                        ),
-                        className="heatmap-scroll" if is_mobile else ""
-                    ),
-                    "Heatmap showing how often substances appear together in the same polysubstance record.",
-                )
-            ], md=12, className="mb-4")
-        ]),
-        
         # Visualization 2: Grouped Bar Chart
         dbc.Row([
             dbc.Col([
@@ -908,7 +880,6 @@ def reset_filters(n):
 
 
 @callback(
-    Output("polysubstance-cooccurrence-heatmap", "figure"),
     Output("polysubstance-cooccurrence-bar-chart", "figure"),
     Output("polysubstance-cooccurrence-bar-caption", "children"),
     Output("sunburst-cooccurrence", "figure"),
@@ -963,66 +934,6 @@ def update_dashboard(selected_substances, is_mobile, age, sex, county, year, rac
 
     if selected_values:
         dff_heat = records_matching_all_selected_substances(dff_heat, selected_values)
-        
-    heatmap_subtitle = (
-        f" (records containing all of: {format_display_list(selected_values)})"
-        if (selected_values and len(selected_values) > 1)
-        else ""
-    )
-
-    if dff_heat.empty:
-        heatmap_fig = go.Figure().add_annotation(text="No data for selected substance(s)", showarrow=False)
-    else:
-        corr_matrix = build_correlation_matrix(dff_heat)
-        if corr_matrix.empty:
-            heatmap_fig = go.Figure().add_annotation(text="No co-occurrence data available", showarrow=False)
-        else:
-            if is_mobile:
-                text_size, height, width = 9, 700, 800
-                title_text, title_size = "Substance Correlations", 14
-            else:
-                text_size, height, width = 10, 600, None
-                title_text, title_size = "Substance Co-occurrence Correlation Matrix", 16
-
-            heatmap_fig = go.Figure(data=go.Heatmap(
-                z=corr_matrix.values,
-                x=corr_matrix.columns,
-                y=corr_matrix.index,
-                colorscale='RdYlGn',
-                zmid=0,
-                text=corr_matrix.values,
-                texttemplate='%{text:.2f}',
-                textfont={"size": text_size},
-                colorbar=dict(title="Correlation")
-            ))
-
-            heatmap_fig.update_layout(
-                title=dict(text=title_text + heatmap_subtitle, font=dict(size=title_size)),
-                xaxis=dict(side='bottom', tickangle=45, tickfont=dict(size=text_size)),
-                yaxis=dict(autorange='reversed', tickfont=dict(size=text_size)),
-                height=height,
-                width=width,
-                autosize=False if is_mobile else True
-            )
-            apply_standard_heatmap_layout(heatmap_fig)
-
-    apply_standard_heatmap_layout(heatmap_fig)
-    heatmap_title = "Substance Co-occurrence Correlation Matrix" + heatmap_subtitle
-    filter_context = _get_active_filters_from_ctx()
-    heatmap_title_text = (
-        f"{heatmap_title}{filter_context}"
-        f"<br><span style='font-size:{12 if is_mobile else 13}px;color:#5f6b76'>{heatmap_note}</span>"
-    )
-    heatmap_fig.update_layout(
-        title=dict(
-            text=heatmap_title_text,
-            font=dict(size=18, color="#1f2d3d"),
-            x=0.5,
-            xanchor="center",
-        ),
-        margin=dict(t=title_top_margin(heatmap_title_text)),
-    )
-
 
     # ---------------------------------------------------------
     # 2. Grouped Bar Chart Generation
@@ -1267,4 +1178,4 @@ def update_dashboard(selected_substances, is_mobile, age, sex, county, year, rac
                     sunburst_fig.update_layout(uniformtext_minsize=8, uniformtext_mode="show")
 
 
-    return heatmap_fig, bar_fig, bar_caption, sunburst_fig
+    return bar_fig, bar_caption, sunburst_fig
