@@ -24,13 +24,8 @@ Ensure you have Python installed on your system.
     cd doh_plotly
     ```
 
-2.  **Create a Virtual Environment (Optional but Recommended)**
+2.  **Create a Virtual Environment**
 
-    ```bash
-    python -m venv venv
-    source venv/bin/activate  # On Windows use `venv\Scripts\activate`
-    ```
-    If on Jetstream2
     ```bash
     python3 -m venv venv
     source venv/bin/activate  # On Windows use `venv\Scripts\activate`
@@ -114,40 +109,54 @@ python -c "from db_utils import test_connection; test_connection()"
 [db_utils] SQL Server version: ...
 ```
 
+The whole DB process got hosed.  The above temporarily does not apply.
+* **Now, they send me csvs in sharepoint, so log into there on the VM and download the file
+* **Run the appropriate import_mssql_xxx_data.py script
+* **In the db, go to the appropriate sql file and run the scripts to clean/modify the data. (adad_discharges.sql, adad_dose.sql, or adad_sudors.sql)
+* **Now export the new tables using the export_table.py script (comment/uncomment the appropriate lines first for the tables to be exported)
+* **Open finder and copy the new files
+* **Back on local machine, paste the files into the project's data dir
+* **Do an scp of the file over to Jetstream2
+* **Run the create_db.py script (both locally and on Jetstream)
+* **restart the server
+
+
 ## 🏃‍♂️ Usage
 
-### Run the Desktop Dashboard
+### Run the Dashboard
 
-To run the main multi-dashboard application locally:
+To run the main multi-dashboard application:
 
+Locally:
+```bash
+source venv/bin/activate
+python multi_dashboard.py
+```
+
+Prod, old method:
 ```bash
 source venv/bin/activate
 nohup python -u multi_dashboard.py > logfile.log 2>&1 &
 ```
 
-send to background
+Prod, new method
 ```bash
-Ctrl-Z
-bg
+sudo systemctl start multi_dashboard
+
+sudo systemctl stop multi_dashboard
+sudo systemctl restart multi_dashboard
+
+sudo systemctl status multi_dashboard
+tail -f /home/exouser/doh_plotly/logfile.log
+```bash
+
+
+
+Note: if you reloaded and the pages didn't update, try clearing the cache:
+```bash
+python3 clear_cache.py
 ```
 
-Or directly (may cause comm errors in Anaconda):
-```bash
-python multi_dashboard.py
-```
-
-### Run the Mobile-Optimized Dashboard
-
-To run the mobile-responsive version with optimized layouts:
-
-```bash
-python run_mobile.py
-```
-
-Or directly (may cause comm errors in Anaconda):
-```bash
-python mobile_app.py
-```
 
 ### Access the Application
 
